@@ -3,29 +3,36 @@
 Qortal music browsing, playlists and audio playback, built with React, TypeScript
 and Vite.
 
-Current release: **2.1.1**, on GitHub and on QDN (`APP/Q-Music`).
+Current release: **2.2.0**. On QDN: `APP/Q-Music` and the Home widget
+`APP/Q-Music/go-widget-q-music-player`. An app update can reach QDN later than GitHub.
 
 Q-Music finds, plays and publishes music on Qortal. It lists songs from Q-Music,
 Ear-Bump and NodeFM, with search, playlists, a personal Library, Discover Mix and
 Classic or Modern appearance.
 
-See the [release notes](docs/release-2.1.1.md), the [user guide](docs/user-guide.md)
+See the [release notes](docs/release-2.2.0.md), the [user guide](docs/user-guide.md)
 and the [changelog](CHANGELOG.md).
 
 ## Downloads
 
 - [Latest release](https://github.com/iffinland/Q-Music-v_2.0/releases/latest)
-- [Q-Music 2.1.1 — deployable Q-App ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.1.1/Q-Music_2.1.1.zip)
-- [Source ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.1.1/Q-Music_2.1.1_source.zip)
-- [SHA-256 checksums](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.1.1/SHA256SUMS.txt)
+- [Q-Music 2.2.0 — deployable Q-App ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.2.0/Q-Music_2.2.0.zip)
+- [Q-Music Player 2.2.0 — Home widget ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.2.0/Q-Music-Player-widget_2.2.0.zip)
+- [Source ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.2.0/Q-Music_2.2.0_source.zip)
+- [SHA-256 checksums](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.2.0/SHA256SUMS.txt)
 
-Use `Q-Music_2.1.1.zip` for Q-App publishing/loading. It contains the production
+Use `Q-Music_2.2.0.zip` for Q-App publishing/loading. It contains the production
 files directly at its root, with `index.html`. The source ZIP and GitHub's
 automatic source archives are development sources, not deployable Q-Apps.
-After loading the app, verify **v2.1.1** at the bottom of the navigation sidebar.
+After loading the app, verify **v2.2.0** at the bottom of the navigation sidebar.
 The version is no longer shown below the logo.
 
 ## What changed
+
+New in 2.2.0:
+
+- **Q-Music Player**, a widget for Home in Qortal Hub and GO: latest songs, a
+  random mix or your favorites. The app and the widget pause each other.
 
 New in 2.1.1 and 2.1.0:
 
@@ -142,7 +149,7 @@ shares the QDN, catalog and audio code with the app, but not React.
 because a widget has its own QDN identifier and cannot load separate assets.
 
 Publish its ZIP in Hub under the same name as the app (`Q-Music`), as **Widget**
-with the ID `player` (`APP/Q-Music/go-widget-player`). It must be the same name:
+with the ID `q-music-player` (`APP/Q-Music/go-widget-q-music-player`). It must be the same name:
 the widget reads favorites that the app saved on the device. Publish updates with
 the same ID. See the [user guide](docs/user-guide.md) for what it does.
 

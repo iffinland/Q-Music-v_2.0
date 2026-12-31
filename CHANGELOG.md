@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 — unreleased
+## 2.2.0 — 2027-01-01
 
 - Add Q-Music Player, a widget for Home in Qortal Hub and GO. It plays the latest
   songs, a random mix of all songs, or your favorites, and opens the song in
