@@ -3,33 +3,40 @@
 Qortal music browsing, playlists and audio playback, built with React, TypeScript
 and Vite.
 
-Published on QDN: **2.1.1** (`APP/Q-Music`), see the [changelog](CHANGELOG.md).
-Latest GitHub release: **2.0.4**.
+Current release: **2.1.1**, on GitHub and on QDN (`APP/Q-Music`).
 
-This release brings Classic/Modern appearance choices, consistent music cards,
-creator collections, unified search, repeat/shuffle, Discover Mix, Help and
-reviewed publisher-follow mirroring on your own node. The user accepted every
-runtime phase, including final RC8 on 2026-11-22, and authorized this release.
+Q-Music finds, plays and publishes music on Qortal. It lists songs from Q-Music,
+Ear-Bump and NodeFM, with search, playlists, a personal Library, Discover Mix and
+Classic or Modern appearance.
 
-See [release notes and limits](docs/release-2.0.4.md),
-[verification evidence](docs/verification-2.0.4.md) and the
-[user guide](docs/user-guide.md). Earlier playback, publishing, Library and
-Ear-Bump compatibility improvements from 2.0.2/2.0.3 are retained.
+See the [release notes](docs/release-2.1.1.md), the [user guide](docs/user-guide.md)
+and the [changelog](CHANGELOG.md).
 
 ## Downloads
 
 - [Latest release](https://github.com/iffinland/Q-Music-v_2.0/releases/latest)
-- [Q-Music 2.0.4 — deployable Q-App ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.0.4/Q-Music_2.0.4.zip)
-- [Source ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.0.4/Q-Music_2.0.4_source.zip)
-- [SHA-256 checksums](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.0.4/SHA256SUMS.txt)
+- [Q-Music 2.1.1 — deployable Q-App ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.1.1/Q-Music_2.1.1.zip)
+- [Source ZIP](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.1.1/Q-Music_2.1.1_source.zip)
+- [SHA-256 checksums](https://github.com/iffinland/Q-Music-v_2.0/releases/download/v2.1.1/SHA256SUMS.txt)
 
-Use `Q-Music_2.0.4.zip` for Q-App publishing/loading. It contains the production
+Use `Q-Music_2.1.1.zip` for Q-App publishing/loading. It contains the production
 files directly at its root, with `index.html`. The source ZIP and GitHub's
 automatic source archives are development sources, not deployable Q-Apps.
-After loading the app, verify **v2.0.4** at the bottom of the navigation sidebar.
+After loading the app, verify **v2.1.1** at the bottom of the navigation sidebar.
 The version is no longer shown below the logo.
 
 ## What changed
+
+New in 2.1.1 and 2.1.0:
+
+- Search covers every song and playlist known to the node, ignores capital
+  letters, accents and punctuation, and finds songs by title, artist or source app.
+- Songs that nodes list without a title show their real title and artist.
+- Browse letters work by artist or song title, with 0–9 and Other.
+- NodeFM songs are listed with a **Published @ NodeFM** label.
+- Accounts with several Qortal names can choose the active one.
+- Modern layout, light theme and a default cover.
+- One shared song list makes all pages faster.
 
 New in 2.0.4:
 
@@ -39,12 +46,12 @@ New in 2.0.4:
   Browse, Library and My Music share consistent cards and responsive pagination;
   song/playlist details open without losing the originating view.
 - Artist/publisher names link to collections, including in the mini-player.
-  Publisher feeds are scoped; artist lookup checks small batches of index data.
+  Publisher feeds are scoped to one name.
 - Search from Home or **Search** in the menu, with All, Songs, Playlists, Artists
-  and Publishers tabs. **Search more music** continues an incomplete search.
+  and Publishers tabs.
 - Player controls add Repeat one, Repeat queue and Shuffle of the current queue,
   retaining actual shuffle history for Previous/Next.
-- **Discover Mix** samples recent and older indexed music: Find a mix previews
+- **Discover Mix** picks songs at random: Find a mix previews
   up to 20 songs; Play mix starts them. Finding another mix preserves playback.
 - **Mirror publisher** / **Mirror artist publishers** review selected Qortal
   names before saving node follow rules. Management can remove only Q-Music's
@@ -81,7 +88,7 @@ Retained from 2.0.2:
 - Account/balance requests, page recovery, Hub messages, download memory and stale
   async work have additional guards.
 
-See [release notes and remaining limits](docs/release-2.0.4.md),
+See the [2.0.4 release notes and limits](docs/release-2.0.4.md),
 [change history](CHANGELOG.md), [audit resolution](docs/audit-resolution.md), and
 [verification evidence](docs/verification-2.0.4.md).
 
