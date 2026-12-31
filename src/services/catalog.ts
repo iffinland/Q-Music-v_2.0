@@ -46,7 +46,8 @@ interface Row<T> {
 export const createCatalog = <T extends CatalogItem>(
   service: 'AUDIO' | 'PLAYLIST',
   prefixes: readonly string[],
-  map: (resource: QdnSearchResource) => T | null
+  map: (resource: QdnSearchResource) => T | null,
+  { readDetails = true } = {}
 ) => {
   let rows = new Map<string, Row<T>>();
   let snapshot: CatalogSnapshot<T> = {
@@ -173,7 +174,7 @@ export const createCatalog = <T extends CatalogItem>(
     rows = error && !first ? new Map([...rows, ...next]) : next;
     loadedAt = error ? 0 : Date.now();
     publish({ isLoading: false, complete: !error, error });
-    void readMissingDetails(run);
+    if (readDetails) void readMissingDetails(run);
   };
 
   const start = () => {

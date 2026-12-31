@@ -49,6 +49,20 @@ selected. Shuffle chooses from the current queue; Previous follows your actual
 shuffle history. Pause, seeking and volume continue to work while browsing.
 An unavailable file may need Retry or Next; the app cannot create missing data.
 
+## Q-Music Player on Home
+
+Q-Music Player is a widget for Home in Qortal Hub and GO. Add it with **Add
+widget** on Home. Play, pause, move between songs, seek and change the volume.
+Choose **Latest** for the newest songs, **Shuffle** for a random mix of all songs,
+or **Favorites** for the songs saved in your Library on this device. Larger sizes
+show the song list; smaller ones keep only the main buttons. The cover and the
+arrow open the song in Q-Music, where you can like, tip and add to playlists.
+
+When the widget plays, the app pauses, and the other way round. Open Q-Music once
+after installing the widget if several accounts use this device, so the widget
+knows whose favorites to show. A song that your node does not have yet can take a
+while to start. A song that cannot be played is skipped after a few seconds.
+
 ## Library and publishing
 
 Save songs/playlists from details. Library belongs to your current wallet/name;

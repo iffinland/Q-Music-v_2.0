@@ -13,6 +13,7 @@ import {
 } from './model';
 import {
   getLibrarySnapshot,
+  rememberActiveLibrary,
   refreshLocalLibrary,
   updateLibrarySnapshot,
   type LibraryPhase,
@@ -99,6 +100,7 @@ export const refreshLibrary = (account: LibraryAccount): Promise<void> => {
 };
 export const activateLibrary = (account: LibraryAccount) => {
   active = account.key;
+  rememberActiveLibrary(account);
   const token = ++epoch;
   readController?.abort();
   reading = undefined;

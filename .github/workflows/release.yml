@@ -48,7 +48,7 @@ jobs:
         run: npm test
       - name: Build
         if: steps.version.outputs.stable == 'true'
-        run: npm run build
+        run: npm run build && npm run build:widget
       - name: Package exact commit
         if: steps.version.outputs.stable == 'true'
         run: npm run release:package

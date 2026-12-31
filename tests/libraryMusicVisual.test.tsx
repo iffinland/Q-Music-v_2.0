@@ -4,7 +4,15 @@ import React from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { LibraryPage } from '../src/pages/LibraryPage';
 import { MyMusicPage } from '../src/pages/MyMusicPage';
 import type { PlaylistSummary, SongSummary } from '../src/types/media';
@@ -86,6 +94,11 @@ const playlist = (i: number): PlaylistSummary => ({
   title: `Collection ${i}`,
   songCount: null,
 });
+// The card designs load on demand; the first load is slow on a busy computer.
+beforeAll(async () => {
+  await import('../src/components/skins/modern/ModernMediaCard');
+  await import('../src/components/skins/classic/ClassicMediaCard');
+}, 60_000);
 beforeEach(() => {
   getDefaultStore().set(skinAtom, 'modern');
   vi.clearAllMocks();

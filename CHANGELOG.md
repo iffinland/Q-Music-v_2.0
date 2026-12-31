@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — unreleased
+
+- Add Q-Music Player, a widget for Home in Qortal Hub and GO. It plays the latest
+  songs, a random mix of all songs, or your favorites, and opens the song in
+  Q-Music. It is built from `widget/` into one file and published separately.
+- The app and the widget pause each other, so only one plays at a time.
+- The app remembers which Library is in use on this device, so the widget can show
+  its favorites.
+
 ## 2.1.1 — 2026-12-31
 
 - Search covers every song and playlist known to the node. It used to check only

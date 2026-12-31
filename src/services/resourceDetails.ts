@@ -66,6 +66,16 @@ const save = () => {
   saveTimer ??= setTimeout(() => {
     saveTimer = undefined;
     try {
+      // The app and its Home widget share this; keep what the other one learned.
+      const other = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      const details = storedDetails();
+      for (const [key, value] of Object.entries(other.details ?? {}))
+        if (value && typeof value === 'object' && !details.has(key))
+          details.set(key, value as ResourceDetails);
+    } catch {
+      /* An unreadable cache is replaced. */
+    }
+    try {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({

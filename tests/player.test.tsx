@@ -19,6 +19,17 @@ vi.mock('../src/services/audioRecovery', () => ({
     'Audio could not be loaded from the current node. Please retry shortly or try another song.',
   prepareAudioRecovery: recover,
 }));
+const focus = vi.hoisted(() => ({
+  claim: vi.fn(),
+  listeners: new Set<() => void>(),
+}));
+vi.mock('../src/services/playbackFocus', () => ({
+  claimPlayback: focus.claim,
+  onPlaybackClaimed: (listener: () => void) => {
+    focus.listeners.add(listener);
+    return () => focus.listeners.delete(listener);
+  },
+}));
 vi.mock('../src/services/songs', () => ({ resolveSongStreamUrl: resolve }));
 const elements: TestAudio[] = [];
 class TestAudio extends EventTarget {
@@ -97,6 +108,20 @@ describe('player UI and real playback hook', () => {
     expect(elements[0].play).toHaveBeenCalledOnce();
     expect(store.get(currentTrackAtom)?.identifier).toBe('first');
     expect(store.get(isPlayingAtom)).toBe(true);
+  });
+
+  it('pauses the Home widget when it plays, and pauses when the widget plays', async () => {
+    focus.claim.mockClear();
+    const { store } = setup();
+    await waitFor(() => expect(elements[0].src).toContain('/first'));
+    expect(focus.claim).toHaveBeenCalledTimes(1);
+    act(() => focus.listeners.forEach((listener) => listener()));
+    expect(store.get(isPlayingAtom)).toBe(false);
+    expect(elements[0].paused).toBe(true);
+    expect(focus.claim).toHaveBeenCalledTimes(1);
+    act(() => store.set(isPlayingAtom, true));
+    expect(focus.claim).toHaveBeenCalledTimes(2);
+    expect(elements).toHaveLength(1);
   });
 
   it('repeats one on ended, then continues normally when repeat is disabled', async () => {

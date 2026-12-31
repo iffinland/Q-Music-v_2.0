@@ -37,7 +37,19 @@ export interface LibrarySnapshot {
 }
 const records = new Map<string, LibrarySnapshot>();
 const listeners = new Set<() => void>();
-const prefix = 'qmusic20.library.v2.';
+export const LIBRARY_PREFIX = 'qmusic20.library.v2.';
+const prefix = LIBRARY_PREFIX;
+// Tells the Home widget, which has no account of its own, whose Library to show.
+export const ACTIVE_LIBRARY_KEY = 'qmusic-active-library';
+export const rememberActiveLibrary = (account: LibraryAccount) => {
+  if (!account.address) return;
+  try {
+    if (localStorage.getItem(ACTIVE_LIBRARY_KEY) !== account.key)
+      localStorage.setItem(ACTIVE_LIBRARY_KEY, account.key);
+  } catch {
+    /* The widget then uses the only Library on this device. */
+  }
+};
 export const libraryStorageKey = (account: LibraryAccount) =>
   prefix + account.key;
 export const subscribeLibrary = (listener: () => void) => {

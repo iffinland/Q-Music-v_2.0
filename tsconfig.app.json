@@ -23,5 +23,5 @@
     "noUncheckedSideEffectImports": true,
     "types": ["qapp-core/global"]
   },
-  "include": ["src"]
+  "include": ["src", "widget"]
 }

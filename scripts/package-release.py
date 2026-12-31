@@ -18,6 +18,11 @@ assert json.loads((root / 'package-lock.json').read_text())['version'] == versio
 assert (dist / 'fonts-OFL.txt').is_file()
 assert not (dist / 'sw-video-decrypt.js').exists()
 assert not list((dist / 'assets').glob('*qapp-core*'))
+widget = root / 'dist-widget'
+assert [path.name for path in widget.rglob('*') if path.is_file()] == ['index.html'], 'The widget must be one file.'
+widget_page = (widget / 'index.html').read_bytes()
+assert len(widget_page) < 200_000, 'The widget is too large.'
+assert not re.search(rb'<(?:script|link|img)[^>]+(?:src|href)="(?!data:)', widget_page), 'The widget refers to another file.'
 refs_checked = 0
 for path in dist.rglob('*'):
     if not path.is_file():
@@ -47,13 +52,19 @@ with zipfile.ZipFile(runtime, 'w', compression=zipfile.ZIP_DEFLATED, compresslev
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
             archive.writestr(info, path.read_bytes(), compresslevel=9)
+widget_zip = out / f'Q-Music-Player-widget_{version}.zip'
+with zipfile.ZipFile(widget_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    info = zipfile.ZipInfo('index.html', date_time=(1980, 1, 1, 0, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o100644 << 16
+    archive.writestr(info, widget_page, compresslevel=9)
 source = out / f'Q-Music_{version}_source.zip'
 subprocess.run(['git', 'archive', '--format=zip', f'--prefix=Q-Music_{version}/', '-o', str(source), 'HEAD'], cwd=root, check=True)
-for path in (runtime, source):
+for path in (runtime, widget_zip, source):
     with zipfile.ZipFile(path) as archive:
         assert archive.testzip() is None
 provenance = out / 'BUILD-INFO.json'
-provenance.write_text(json.dumps({'version': version, 'commit': commit, 'relative_asset_references_checked': refs_checked, 'runtime': runtime.name, 'source': source.name}, indent=2) + '\n')
+provenance.write_text(json.dumps({'version': version, 'commit': commit, 'relative_asset_references_checked': refs_checked, 'runtime': runtime.name, 'widget': widget_zip.name, 'source': source.name}, indent=2) + '\n')
 checksums = out / 'SHA256SUMS.txt'
-checksums.write_text(''.join(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n' for path in (runtime, source, provenance)))
-print(json.dumps({'version': version, 'commit': commit, 'assets': [p.name for p in (runtime, source, provenance, checksums)], 'asset_references_checked': refs_checked}, indent=2))
+checksums.write_text(''.join(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n' for path in (runtime, widget_zip, source, provenance)))
+print(json.dumps({'version': version, 'commit': commit, 'assets': [p.name for p in (runtime, widget_zip, source, provenance, checksums)], 'asset_references_checked': refs_checked}, indent=2))

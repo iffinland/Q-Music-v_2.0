@@ -125,6 +125,7 @@ can show the UI but does not acquire a Qortal account automatically.
 npm run lint
 npm test
 npm run build
+npm run build:widget
 npm run preview
 ```
 
@@ -132,6 +133,18 @@ npm run preview
 builds do not need font conversion. qapp-core is development-only for native
 bridge types. The unused in-app change-log HTML renderer and DOMPurify runtime
 dependency were removed.
+
+## Home widget
+
+`widget/` is Q-Music Player, a small player for Home in Qortal Hub and GO. It
+shares the QDN, catalog and audio code with the app, but not React.
+`npm run build:widget` puts everything into one file, `dist-widget/index.html`,
+because a widget has its own QDN identifier and cannot load separate assets.
+
+Publish its ZIP in Hub under the same name as the app (`Q-Music`), as **Widget**
+with the ID `player` (`APP/Q-Music/go-widget-player`). It must be the same name:
+the widget reads favorites that the app saved on the device. Publish updates with
+the same ID. See the [user guide](docs/user-guide.md) for what it does.
 
 ## Release workflow
 
@@ -149,6 +162,7 @@ npm ci
 npm run lint
 npm test
 npm run build
+npm run build:widget
 npm run release:package
 ```
 

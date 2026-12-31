@@ -22,5 +22,5 @@
     "noUncheckedSideEffectImports": true,
     "types": ["qapp-core/global"]
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "vite.widget.config.ts"]
 }

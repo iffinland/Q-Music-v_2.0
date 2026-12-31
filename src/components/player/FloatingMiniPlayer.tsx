@@ -1,4 +1,5 @@
 import { CreatorLink } from '../common/CreatorLink';
+import { claimPlayback, onPlaybackClaimed } from '../../services/playbackFocus';
 import { QueueNavigator } from '../../services/queueNavigator';
 import { VolumeControl } from './VolumeControl';
 import { PublicationBadge } from '../common/PublicationBadge';
@@ -133,6 +134,10 @@ export const FloatingMiniPlayer = () => {
       else setIsPlaying(false);
     },
   });
+  useEffect(() => {
+    if (isPlaying && currentTrack) claimPlayback();
+  }, [isPlaying, currentTrack, playbackAttempt]);
+  useEffect(() => onPlaybackClaimed(() => setIsPlaying(false)), [setIsPlaying]);
   const retryPlayback = () => {
     setPlaybackAttempt((value) => value + 1);
     setIsPlaying(true);
