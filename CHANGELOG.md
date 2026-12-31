@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.0 — unreleased
+
+- Accounts with several Qortal names: choose the active name from the account
+  button. The choice is remembered per wallet on this device. Without a choice,
+  Q-Music uses the name selected in Hub, then the primary name.
+- List songs published through NodeFM with a Published @ NodeFM label, their
+  titles, artists and covers. Numbered station jingles are left out. The
+  originals stay read-only in Q-Music.
+- Show a default cover for songs and playlists published without one.
+- New default appearance: Modern layout and light theme. An explicit choice made
+  with the Classic/Modern selector is kept; the light/dark choice made in earlier
+  versions is not, because they also saved it without a choice.
+- Wait as long as the Hub approval window for sign-in, tips, support payments
+  and follow rules. An unanswered payment is reported as unknown, not failed.
+
 ## 2.0.4 — 2026-11-22
 
 - Add remembered Classic/Modern skins via Appearance, independently of light/dark

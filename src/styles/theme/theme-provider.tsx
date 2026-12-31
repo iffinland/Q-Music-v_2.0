@@ -2,11 +2,7 @@ import React, { FC } from 'react';
 import { ThemeProvider } from '@emotion/react';
 import { lightTheme, darkTheme } from './theme';
 import { CssBaseline } from '@mui/material';
-import {
-  EnumTheme,
-  persistThemePreference,
-  themeAtom,
-} from '../../state/global/system';
+import { EnumTheme, themeAtom } from '../../state/global/system';
 import { useAtom } from 'jotai';
 import { useEffect } from 'react';
 
@@ -24,9 +20,7 @@ const ThemeProviderWrapper: FC<ThemeProviderWrapperProps> = ({ children }) => {
     document.documentElement.dataset.theme = themeName;
     document.body.dataset.theme = themeName;
     document.documentElement.style.colorScheme = themeName;
-
-    persistThemePreference(theme);
-  }, [isLightTheme, theme]);
+  }, [isLightTheme]);
 
   return (
     <ThemeProvider theme={isLightTheme ? lightTheme : darkTheme}>

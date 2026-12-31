@@ -1,4 +1,12 @@
-export const SONG_PREFIXES = ['enjoymusic_song_', 'earbump_song_'] as const;
+export const NODEFM_SONG_PREFIXES = [
+  'nodefm-audio-',
+  'nodefm-submission-audio-',
+] as const;
+export const SONG_PREFIXES = [
+  'enjoymusic_song_',
+  'earbump_song_',
+  ...NODEFM_SONG_PREFIXES,
+] as const;
 export const PLAYLIST_PREFIXES = [
   'enjoymusic_playlist_',
   'earbump_playlist_',
@@ -11,10 +19,30 @@ export const isEarBumpIdentifier = (identifier?: string) =>
           identifier.startsWith(prefix) && identifier.length > prefix.length
       )
   );
+export const isNodeFmIdentifier = (identifier?: string) =>
+  NODEFM_SONG_PREFIXES.some(
+    (prefix) =>
+      identifier?.startsWith(prefix) && identifier.length > prefix.length
+  );
+/** The app that owns this publication when it is not Q-Music; edit it there. */
+export const externalOrigin = (
+  identifier?: string
+): 'Ear-Bump' | 'NodeFM' | undefined =>
+  isEarBumpIdentifier(identifier)
+    ? 'Ear-Bump'
+    : isNodeFmIdentifier(identifier)
+      ? 'NodeFM'
+      : undefined;
+/** Where the cover of a song or playlist is published. */
+export const coverResource = (identifier?: string) =>
+  identifier && isNodeFmIdentifier(identifier)
+    ? { service: 'IMAGE', identifier: identifier.replace('audio-', 'cover-') }
+    : { service: 'THUMBNAIL', identifier };
 export const publicationOrigin = (
   identifier?: string
-): 'Ear-Bump' | 'Q-Music' | undefined => {
-  if (isEarBumpIdentifier(identifier)) return 'Ear-Bump';
+): 'Ear-Bump' | 'NodeFM' | 'Q-Music' | undefined => {
+  const external = externalOrigin(identifier);
+  if (external) return external;
   if (
     identifier &&
     ['enjoymusic_song_', 'enjoymusic_playlist_'].some(

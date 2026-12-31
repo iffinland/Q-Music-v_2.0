@@ -339,6 +339,21 @@ export const getQdnResourceProperties = async (
   }
 };
 
+/** Title, description and filenames, also for resources missing from the search index. */
+export const getQdnResourceMetadata = async (
+  params: FetchQdnResourceParams,
+  options: ReadOptions = {}
+): Promise<Record<string, unknown> | null> =>
+  runCached(
+    { action: 'GET_QDN_RESOURCE_METADATA', ...params },
+    30_000,
+    (value) =>
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : null,
+    options
+  );
+
 export const getQdnResourceStatus = async (
   params: QdnResourceStatusParams,
   options: ReadOptions = {}

@@ -1,3 +1,5 @@
+import defaultCover from '../assets/default-cover.webp';
+import { coverResource } from '../utils/mediaOrigin';
 import { CreatorLink } from '../components/common/CreatorLink';
 import { getQdnResourceUrl } from '../services/qdn';
 import { useState as useCommentState } from 'react';
@@ -56,16 +58,17 @@ export const SongDetailPage = () => {
   const { song, isLoading, error, retry, metadataError, isMetadataLoading } =
     useSongDetail(decodedPublisher, decodedIdentifier);
   const {
-    url: artworkUrl,
+    url: publishedArtwork,
     isLoading: artworkLoading,
     status: artworkStatus,
+    onError: onArtworkError,
   } = useQdnResource({
-    service: 'THUMBNAIL',
+    ...coverResource(decodedIdentifier),
     name: decodedPublisher,
-    identifier: decodedIdentifier,
     enabled: Boolean(decodedPublisher && decodedIdentifier),
     timeoutMs: 30_000,
   });
+  const artworkUrl = publishedArtwork || (artworkLoading ? null : defaultCover);
   const { addRecentSong, isSongFavorite, toggleSong } = useLibrary();
   const { playTrack } = useMiniPlayer();
   const {
@@ -134,7 +137,7 @@ export const SongDetailPage = () => {
       title: song.title,
       artist: song.artist,
       context: song.publisher,
-      artworkUrl,
+      artworkUrl: publishedArtwork,
     });
     addRecentSong(song);
   };
@@ -273,6 +276,7 @@ export const SongDetailPage = () => {
                       component="img"
                       src={artworkUrl}
                       alt={song.title}
+                      onError={publishedArtwork ? onArtworkError : undefined}
                       onClick={open}
                       sx={{
                         width: '100%',

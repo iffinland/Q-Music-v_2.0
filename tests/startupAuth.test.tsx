@@ -62,6 +62,7 @@ describe('small native account adapter', () => {
     expect(native.mock.calls.map(([p]) => p.action)).toEqual([
       'GET_USER_ACCOUNT',
       'GET_PRIMARY_NAME',
+      'GET_ACCOUNT_NAMES',
     ]);
   });
   it('coalesces concurrent authentication calls', async () => {
@@ -113,11 +114,25 @@ describe('small native account adapter', () => {
     expect(accountSnapshot().name).toBeNull();
     expect(accountSnapshot().errorMessageLoadingUser).toBeNull();
   });
+  it('waits for a Hub approval that takes longer than 20 seconds', async () => {
+    vi.useFakeTimers();
+    const wallet = address;
+    native.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          setTimeout(() => done({ address: wallet }), 4 * 60_000);
+        })
+    );
+    const pending = refreshAccount();
+    await vi.advanceTimersByTimeAsync(4 * 60_000 + 1);
+    await pending;
+    expect(accountSnapshot()).toMatchObject({ address: wallet, name: 'Alice' });
+  });
   it('settles an unresponsive native client with a visible retryable error', async () => {
     vi.useFakeTimers();
     native.mockImplementation(() => new Promise(() => {}));
     const pending = refreshAccount();
-    await vi.advanceTimersByTimeAsync(20001);
+    await vi.advanceTimersByTimeAsync(6 * 60_000 + 1);
     await pending;
     expect(accountSnapshot().isLoadingUser).toBe(false);
     expect(accountSnapshot().errorMessageLoadingUser).toContain(

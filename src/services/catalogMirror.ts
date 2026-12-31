@@ -1,3 +1,4 @@
+import { APPROVAL_TIMEOUT_MS } from '../qortal/approval';
 import { request } from '../qortal/store';
 
 // Core treats all lists with this prefix as followed names. A separate list
@@ -65,7 +66,7 @@ export const updateMirrorFollowing = async (
       list_name: MUSIC_MIRROR_LIST,
       items: selected,
     },
-    240_000
+    APPROVAL_TIMEOUT_MS
   );
   if (result !== true && result !== 'true')
     throw new Error(

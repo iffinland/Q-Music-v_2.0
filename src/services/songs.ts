@@ -1,9 +1,14 @@
 import { indexTags } from '../utils/musicSearch';
-import { SONG_PREFIXES, matchingMediaPrefix } from '../utils/mediaOrigin';
+import {
+  SONG_PREFIXES,
+  coverResource,
+  matchingMediaPrefix,
+} from '../utils/mediaOrigin';
 import {
   MAX_AUTOMATIC_AUDIO_REUSE_BYTES,
   readBoundedAudio,
 } from './boundedFile';
+import { describeNodeFmSongs, isStationJingle } from './nodeFm';
 import { enrichKnownSong, metadataRevision } from './songDescriptors';
 import {
   findExactQdnResource,
@@ -128,8 +133,16 @@ const mapSongResource = (resource: QdnSearchResource): SongSummary | null => {
   });
 };
 
-export const fetchSongsPage = (options: MediaPageOptions = {}) =>
-  readMediaPrefixesPage('AUDIO', SONG_PREFIXES, mapSongResource, options);
+export const fetchSongsPage = async (options: MediaPageOptions = {}) => {
+  const page = await readMediaPrefixesPage(
+    'AUDIO',
+    SONG_PREFIXES,
+    mapSongResource,
+    options
+  );
+  const items = await describeNodeFmSongs(page.items, options);
+  return { ...page, items: items.filter((song) => !isStationJingle(song)) };
+};
 export const fetchSongs = async (options: MediaPageOptions = {}) =>
   (await fetchSongsPage(options)).items;
 export const fetchAllSongs = async (
@@ -170,14 +183,20 @@ export const fetchSongByIdentifier = async (
     identifier,
     options
   );
-  return resource ? mapSongResource(resource) : null;
+  const song = resource ? mapSongResource(resource) : null;
+  return song ? (await describeNodeFmSongs([song], options))[0] : null;
 };
 
 export const resolveSongArtwork = async (
   publisher: string,
   identifier: string
 ): Promise<string | null> => {
-  return getQdnResourceUrl('THUMBNAIL', publisher, identifier);
+  const cover = coverResource(identifier);
+  return getQdnResourceUrl(
+    cover.service,
+    publisher,
+    cover.identifier || identifier
+  );
 };
 
 export const loadExistingSongAudioFile = async (params: {

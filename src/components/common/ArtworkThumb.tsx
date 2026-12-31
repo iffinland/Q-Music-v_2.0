@@ -1,5 +1,6 @@
-import { isEarBumpIdentifier } from '../../utils/mediaOrigin';
-import { Box, Skeleton, Typography } from '@mui/material';
+import defaultCover from '../../assets/default-cover.webp';
+import { coverResource, isEarBumpIdentifier } from '../../utils/mediaOrigin';
+import { Box, Skeleton } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import { useQdnResource } from '../../hooks/useQdnResource';
 import { ImageLightbox } from './ImageLightbox';
@@ -27,7 +28,7 @@ export const ArtworkThumb = ({
 }: ArtworkThumbProps) => {
   const embeddedPlaylistCover =
     kind === 'playlist' && isEarBumpIdentifier(identifier);
-  const resourceService = 'THUMBNAIL';
+  const cover = coverResource(identifier);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const {
@@ -36,9 +37,9 @@ export const ArtworkThumb = ({
     onLoad,
     onError,
   } = useQdnResource({
-    service: resourceService,
+    service: cover.service,
     name: publisher,
-    identifier,
+    identifier: cover.identifier,
     enabled: isVisible && !embeddedPlaylistCover,
     timeoutMs: 30_000,
   });
@@ -115,25 +116,21 @@ export const ArtworkThumb = ({
   return (
     <Box
       ref={hostRef}
+      component="img"
+      src={defaultCover}
+      alt=""
+      data-default-cover
       sx={{
         width,
         height,
+        objectFit: 'contain',
         borderRadius: radius,
         border: '1px solid',
         borderColor: 'divider',
+        display: 'block',
         flexShrink: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
         background: 'var(--qm-thumb-bg)',
       }}
-    >
-      <Typography
-        variant="caption"
-        sx={{ color: 'primary.light', fontWeight: 700 }}
-      >
-        {title.slice(0, 2).toUpperCase()}
-      </Typography>
-    </Box>
+    />
   );
 };

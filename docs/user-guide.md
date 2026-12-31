@@ -3,17 +3,24 @@
 ## Choose your look
 
 Open **Appearance** in the left menu. Classic keeps the familiar spacious layout;
-Modern uses compact cards and scrolling Home rows. The choice is remembered on
-this device. The light/dark control is separate. Switching does not stop music.
+Modern, the default, uses compact cards and scrolling Home rows. The choice is remembered on
+this device. The app starts in the light theme; the light/dark control is separate. Switching does not stop music.
 Modern's sidebar can collapse to icons; mobile uses the menu drawer.
+
+## Choose your name
+
+The account button at the top shows your active Qortal name. If your account has
+several names, tap it to choose another. New publications, comments and your
+Library use the active name.
 
 ## Browse and open details
 
 Home shows recent music. Browse All and Playlists offer filters, alphabetical
 sorting and numbered pages. Library and My Music use the same card style.
 Open a card's details to read its full metadata; close or use Back to return to
-your collection. **Published @ Q-Music** and **Published @ Ear-Bump** identify the
-publishing app. Original Ear-Bump content remains read-only in Q-Music.
+your collection. **Published @ Q-Music**, **Published @ Ear-Bump** and
+**Published @ NodeFM** identify the publishing app. Original Ear-Bump and NodeFM
+content remains read-only in Q-Music. A default picture replaces a missing cover.
 
 Tap an artist or publisher name on a card, in details or in the mini-player to
 open that collection. Artist credits are names supplied with publications, not

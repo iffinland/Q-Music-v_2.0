@@ -18,9 +18,9 @@ export type Skin = (typeof skins)[number]['id'];
 const key = 'qmusic-skin';
 export const readSkinPreference = (): Skin => {
   try {
-    return localStorage.getItem(key) === 'modern' ? 'modern' : 'classic';
+    return localStorage.getItem(key) === 'classic' ? 'classic' : 'modern';
   } catch {
-    return 'classic';
+    return 'modern';
   }
 };
 const selected = atom<Skin>(readSkinPreference());

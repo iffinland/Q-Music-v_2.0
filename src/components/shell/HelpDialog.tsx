@@ -33,7 +33,7 @@ const sections = [
       'Use Search in the menu or the Home search box to find songs, playlists, artists and publishers together. All shows a short preview; the other tabs show each result type separately. Artist and publisher tabs match names, while song and playlist tabs search the available indexed metadata, including tags.',
       'Search checks a small batch first. Search more music continues from the saved position. Incomplete results are labelled, and changing tabs or editing the query reuses the index already checked rather than starting it again.',
       'Discover Mix in the menu or Home finds up to 20 songs using small batches from recent and randomly chosen older parts of the node index. Find a mix does not interrupt playback. Play mix replaces the queue; Find another mix excludes songs in the current preview. This is a time-based sample, not uniform random access to every QDN song. It needs no wallet approval and publishes nothing.',
-      'Home and Browse include music published through Q-Music and Ear-Bump. Use Browse search, filters and alphabet buttons to find songs. Some searches need more index results; the page tells you when results are still incomplete.',
+      'Home and Browse include music published through Q-Music and Ear-Bump, and songs published through NodeFM. Use Browse search, filters and alphabet buttons to find songs. Some searches need more index results; the page tells you when results are still incomplete.',
       'Publisher and artist names on cards, details and the mini-player open their music collections. Publisher pages load only that Qortal name. Artist collections use published names from the index; Search more songs checks another small batch without scanning the entire catalog at once.',
       'Select a card or its Details link for full information. Close details or use Back to return to the previous view. The numbered pages load more results as you browse, without requiring a total catalog count first.',
     ],
@@ -69,7 +69,7 @@ const sections = [
   {
     title: 'Appearance',
     paragraphs: [
-      'Open Appearance in the menu to choose Classic or Modern. The selection is remembered on this device and switching does not stop your music. The light/dark button works independently with both layouts.',
+      'Open Appearance in the menu to choose Classic or Modern (the default). The selection is remembered on this device and switching does not stop your music. The light/dark button works independently with both layouts.',
     ],
   },
   {

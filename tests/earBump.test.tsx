@@ -320,7 +320,7 @@ describe('Ear-Bump resource compatibility', () => {
     expect(safeEarBumpImage(image)).toBeUndefined();
   });
   it('does not download Ear-Bump playlist payloads or request a nonexistent thumbnail just to show a card', async () => {
-    render(
+    const { container } = render(
       <ArtworkThumb
         kind="playlist"
         publisher="Artist"
@@ -328,7 +328,9 @@ describe('Ear-Bump resource compatibility', () => {
         title="Original"
       />
     );
-    await waitFor(() => expect(screen.getByText('OR')).toBeTruthy());
+    await waitFor(() =>
+      expect(container.querySelector('[data-default-cover]')).toBeTruthy()
+    );
     expect(native).not.toHaveBeenCalled();
   });
   it('shows explicit publication source on both apps cards without guessing unknown sources', () => {

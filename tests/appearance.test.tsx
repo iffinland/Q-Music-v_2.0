@@ -108,12 +108,12 @@ afterEach(() => {
 });
 
 describe('built-in skin preference', () => {
-  it('defaults to Classic, accepts a remembered Modern choice and rejects unknown stored values', () => {
-    expect(readSkinPreference()).toBe('classic');
-    localStorage.setItem('qmusic-skin', 'modern');
+  it('defaults to Modern, accepts a remembered Classic choice and rejects unknown stored values', () => {
     expect(readSkinPreference()).toBe('modern');
-    localStorage.setItem('qmusic-skin', 'untrusted-theme');
+    localStorage.setItem('qmusic-skin', 'classic');
     expect(readSkinPreference()).toBe('classic');
+    localStorage.setItem('qmusic-skin', 'untrusted-theme');
+    expect(readSkinPreference()).toBe('modern');
     const store = createStore();
     store.set(skinAtom, 'modern');
     expect(localStorage.getItem('qmusic-skin')).toBe('modern');
@@ -127,7 +127,7 @@ describe('built-in skin preference', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    expect(readSkinPreference()).toBe('classic');
+    expect(readSkinPreference()).toBe('modern');
     const store = createStore();
     const theme = store.get(themeAtom);
     store.set(skinAtom, 'modern');

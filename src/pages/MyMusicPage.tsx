@@ -10,7 +10,7 @@ import { usePlaylistsFeed } from '../hooks/usePlaylistsFeed';
 import { useGlobal } from '../qortal';
 import type { SongSummary } from '../types/media';
 import { emitMediaRefresh } from '../utils/mediaEvents';
-import { isEarBumpIdentifier } from '../utils/mediaOrigin';
+import { externalOrigin } from '../utils/mediaOrigin';
 import { songQueue } from '../utils/songQueue';
 
 const OwnerAction = ({
@@ -20,7 +20,7 @@ const OwnerAction = ({
   kind: 'songs' | 'playlists';
   identifier: string;
 }) =>
-  isEarBumpIdentifier(identifier) ? (
+  externalOrigin(identifier) ? (
     <Box
       sx={{
         minHeight: 36,
@@ -30,7 +30,7 @@ const OwnerAction = ({
       }}
     >
       <Typography variant="caption" color="text.secondary">
-        Edit through Ear-Bump
+        Edit through {externalOrigin(identifier)}
       </Typography>
     </Box>
   ) : (

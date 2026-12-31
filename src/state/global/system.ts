@@ -5,36 +5,23 @@ export enum EnumTheme {
   DARK = 2,
 }
 
-const STORAGE_KEY = 'qmusic20-theme';
+// Only the theme button writes this. The older `qmusic20-theme` key was written on
+// every start, so it cannot tell a choice from a default and is not read.
+const STORAGE_KEY = 'qmusic-theme-choice';
 
 const getInitialTheme = () => {
-  if (typeof window === 'undefined') {
-    return EnumTheme.DARK;
-  }
-
-  let storedTheme: string | null = null;
   try {
-    storedTheme = window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(STORAGE_KEY) === 'dark'
+      ? EnumTheme.DARK
+      : EnumTheme.LIGHT;
   } catch {
-    return EnumTheme.DARK;
-  }
-  if (storedTheme === 'light') {
     return EnumTheme.LIGHT;
   }
-  if (storedTheme === 'dark') {
-    return EnumTheme.DARK;
-  }
-
-  return EnumTheme.DARK;
 };
 
 export const themeAtom = atom<EnumTheme>(getInitialTheme());
 
 export const persistThemePreference = (theme: EnumTheme) => {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
   try {
     window.localStorage.setItem(
       STORAGE_KEY,

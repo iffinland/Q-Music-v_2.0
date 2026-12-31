@@ -9,7 +9,7 @@ export const ModernHomeView = (props: HomeViewProps) => (
         Discover your next listen
       </Typography>
       <Typography color="text.secondary">
-        Fresh music and playlists from Q-Music and Ear-Bump.
+        Fresh music and playlists from Q-Music, Ear-Bump and NodeFM.
       </Typography>
     </Stack>
     <MediaRail title="Latest songs" to="/songs">

@@ -5,6 +5,7 @@ import {
   jsonBase64,
   limitUtf8,
 } from '../publishing/content';
+import { APPROVAL_TIMEOUT_MS } from '../../qortal/approval';
 import { publishAuxiliary } from '../publishing/engine';
 import { requestError } from '../qdnRequests';
 import { mediaKey } from '../../utils/mediaIdentity';
@@ -208,7 +209,7 @@ export const sendSocial = async (
           throw new Error('The account or page changed. No action was sent.');
         const wallet = (await qortalRequestWithTimeout(
           { action: 'GET_USER_ACCOUNT' } as never,
-          15_000
+          APPROVAL_TIMEOUT_MS
         )) as { address?: string };
         if (!isCurrent() || wallet?.address !== op.actor.address)
           throw new Error('The active wallet changed. No action was sent.');

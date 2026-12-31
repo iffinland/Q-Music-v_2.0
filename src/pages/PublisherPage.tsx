@@ -29,8 +29,8 @@ const PublisherCatalog = ({ name }: { name: string }) => {
           @{name}
         </Typography>
         <Typography color="text.secondary">
-          Songs and playlists published by this Qortal name through Q-Music and
-          Ear-Bump.
+          Songs and playlists published by this Qortal name through Q-Music,
+          Ear-Bump and NodeFM.
         </Typography>
       </Stack>
       <CatalogMirrorButton kind="publisher" name={name} publishers={[name]} />

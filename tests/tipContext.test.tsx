@@ -9,7 +9,12 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   native: vi.fn(),
 }));
-vi.mock('../src/qortal', () => ({
+vi.mock('../src/qortal', async () => ({
+  sendQort: (
+    await vi.importActual<typeof import('../src/qortal/store')>(
+      '../src/qortal/store'
+    )
+  ).sendQort,
   useGlobal: () => ({ auth: { address: 'Sender' } }),
   useQortBalance: () => ({
     value: 10,

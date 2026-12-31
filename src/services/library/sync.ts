@@ -1,3 +1,4 @@
+import { APPROVAL_TIMEOUT_MS } from '../../qortal/approval';
 import { publishAuxiliary } from '../publishing/engine';
 import { jsonBase64, utf8Bytes } from '../publishing/content';
 import { requestError } from '../qdnRequests';
@@ -148,7 +149,7 @@ export const saveLibraryToQdn = (
         assertActive(account, token);
         const wallet = (await qortalRequestWithTimeout(
           { action: 'GET_USER_ACCOUNT' } as never,
-          15_000
+          APPROVAL_TIMEOUT_MS
         )) as { address?: string };
         assertActive(account, token);
         if (wallet?.address !== account.address)

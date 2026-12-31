@@ -1,3 +1,4 @@
+import defaultCover from '../assets/default-cover.webp';
 import { CreatorLink } from '../components/common/CreatorLink';
 import { PublicationBadge } from '../components/common/PublicationBadge';
 import { matchingMediaPrefix, isEarBumpIdentifier } from '../utils/mediaOrigin';
@@ -64,6 +65,7 @@ export const PlaylistDetailPage = () => {
     url: thumbnailUrl,
     isLoading: artworkLoading,
     status: artworkStatus,
+    onError: onArtworkError,
   } = useQdnResource({
     service: 'THUMBNAIL',
     name: decodedPublisher,
@@ -75,9 +77,10 @@ export const PlaylistDetailPage = () => {
     ),
     timeoutMs: 30_000,
   });
-  const artworkUrl = isEarBumpIdentifier(decodedIdentifier)
+  const publishedArtwork = isEarBumpIdentifier(decodedIdentifier)
     ? playlist?.image
     : thumbnailUrl;
+  const artworkUrl = publishedArtwork || (artworkLoading ? null : defaultCover);
   const { playQueue, playTrack } = useMiniPlayer();
   const [orderedSongs, setOrderedSongs] = useState<PlaylistSongReference[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -310,6 +313,7 @@ export const PlaylistDetailPage = () => {
                       component="img"
                       src={artworkUrl}
                       alt={playlist.title}
+                      onError={publishedArtwork ? onArtworkError : undefined}
                       onClick={open}
                       sx={{
                         width: '100%',

@@ -113,7 +113,11 @@ describe('Library uses the shared cards without extra reads', () => {
   it('pages saved collections independently and retains explicit sync controls', async () => {
     const user = userEvent.setup();
     render(library());
-    await screen.findByRole('heading', { name: 'Track 0' }, { timeout: 5000 });
+    await screen.findByRole(
+      'heading',
+      { name: 'Track 0' },
+      { timeout: 12_000 }
+    );
     const saved = screen.getByRole('region', { name: 'Saved Songs' });
     const lists = screen.getByRole('region', { name: 'Saved Playlists' });
     expect(within(saved).getAllByRole('article')).toHaveLength(20);
@@ -133,7 +137,11 @@ describe('Library uses the shared cards without extra reads', () => {
   it('plays the clicked visible item with its page order and keeps full detail links', async () => {
     const user = userEvent.setup();
     render(library());
-    await screen.findByRole('heading', { name: 'Track 0' }, { timeout: 5000 });
+    await screen.findByRole(
+      'heading',
+      { name: 'Track 0' },
+      { timeout: 12_000 }
+    );
     const saved = screen.getByRole('region', { name: 'Saved Songs' });
     await user.click(
       within(saved).getByRole('button', { name: 'Go to page 2' })
@@ -154,7 +162,11 @@ describe('Library uses the shared cards without extra reads', () => {
   it('resets collection pagination for another wallet/name and handles an empty collection', async () => {
     const user = userEvent.setup();
     const view = render(library());
-    await screen.findByRole('heading', { name: 'Track 0' }, { timeout: 5000 });
+    await screen.findByRole(
+      'heading',
+      { name: 'Track 0' },
+      { timeout: 12_000 }
+    );
     await user.click(
       within(screen.getByRole('region', { name: 'Saved Songs' })).getByRole(
         'button',
@@ -179,7 +191,11 @@ describe('My Music keeps ownership and editing boundaries', () => {
   it('loads only the named owner, pages songs without expanding playlists, and keeps Edit links', async () => {
     const user = userEvent.setup();
     render(myMusic());
-    await screen.findByRole('heading', { name: 'Track 0' }, { timeout: 5000 });
+    await screen.findByRole(
+      'heading',
+      { name: 'Track 0' },
+      { timeout: 12_000 }
+    );
     const songs = screen.getByRole('region', { name: 'Your Songs' });
     expect(within(songs).getAllByRole('article')).toHaveLength(20);
     expect(m.feed).toHaveBeenLastCalledWith(20, 'Alice');

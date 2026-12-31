@@ -1,3 +1,9 @@
 export { useGlobal, useQortBalance } from './hooks';
-export { showError, showSuccess, refreshAccount } from './store';
+export {
+  showError,
+  showSuccess,
+  refreshAccount,
+  selectAccountName,
+  sendQort,
+} from './store';
 export { AuthProvider } from './AuthProvider';

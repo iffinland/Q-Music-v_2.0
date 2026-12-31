@@ -1,4 +1,4 @@
-import { isEarBumpIdentifier } from '../utils/mediaOrigin';
+import { externalOrigin } from '../utils/mediaOrigin';
 import { throwIfAborted } from '../services/qdnRequests';
 import { useGlobal } from '../qortal';
 import { useRef } from 'react';
@@ -103,6 +103,11 @@ export const mapSongToPlaylistReference = (
   title: song.title,
   artist: song.artist,
 });
+const assertOwnPublication = (identifier?: string) => {
+  const origin = externalOrigin(identifier);
+  if (origin)
+    throw new Error(`Edit the original ${origin} publication in ${origin}.`);
+};
 export const useMediaPublish = () => {
   const { auth } = useGlobal();
   const limitPromise = useRef<Promise<number> | null>(null);
@@ -115,8 +120,7 @@ export const useMediaPublish = () => {
   const buildSongPublish = async (
     input: PublishSongInput
   ): Promise<PreparedSongPublish> => {
-    if (isEarBumpIdentifier(input.existingIdentifier))
-      throw new Error('Edit the original Ear-Bump publication in Ear-Bump.');
+    assertOwnPublication(input.existingIdentifier);
     const publisher = ensurePublisher(),
       title = text(input.title),
       artist = text(input.artist);
@@ -209,8 +213,7 @@ export const useMediaPublish = () => {
   const buildPlaylistPublish = async (
     input: PublishPlaylistInput
   ): Promise<PreparedPlaylistPublish> => {
-    if (isEarBumpIdentifier(input.existingIdentifier))
-      throw new Error('Edit the original Ear-Bump publication in Ear-Bump.');
+    assertOwnPublication(input.existingIdentifier);
     const publisher = ensurePublisher(),
       title = text(input.title),
       description = input.description?.trim() || '';

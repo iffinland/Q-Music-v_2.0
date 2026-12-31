@@ -1,5 +1,10 @@
-import { requestError } from '../services/qdnRequests';
-import { showError, showSuccess, useQortBalance, useGlobal } from '../qortal';
+import {
+  sendQort,
+  showError,
+  showSuccess,
+  useQortBalance,
+  useGlobal,
+} from '../qortal';
 import { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import { resolveNameWalletAddress } from '../services/names';
 
@@ -134,19 +139,7 @@ export const useQortTip = ({
         showError('Publisher wallet address could not be resolved.');
         return;
       }
-      const transfer = await qortalRequest({
-        action: 'SEND_COIN',
-        coin: 'QORT',
-        recipient: resolvedAddress,
-        amount: parsedAmount,
-      });
-      if (!transfer || (typeof transfer === 'object' && 'error' in transfer))
-        throw new Error(
-          requestError(
-            transfer,
-            'The tip did not return confirmation. Check your wallet before trying again.'
-          )
-        );
+      await sendQort(resolvedAddress, parsedAmount, 'Tip transfer failed.');
       if (currentScope.current !== expected) return;
       setIsOpen(false);
       setAmount('0');

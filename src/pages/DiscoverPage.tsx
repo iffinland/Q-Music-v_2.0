@@ -76,8 +76,8 @@ export const DiscoverPage = () => {
           Discover Mix
         </Typography>
         <Typography color="text.secondary">
-          Find a fresh mix of Q-Music and Ear-Bump songs from across your node’s
-          music index, including older releases.
+          Find a fresh mix of Q-Music, Ear-Bump and NodeFM songs from across
+          your node’s music index, including older releases.
         </Typography>
         <Typography variant="body2" color="text.secondary">
           Each mix checks a few small batches at random points in time. It is a

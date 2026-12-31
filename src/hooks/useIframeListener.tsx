@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EnumTheme, themeAtom } from '../state/global/system';
 import { useSetAtom } from 'jotai';
@@ -12,13 +12,15 @@ export const useIframe = () => {
   const setTheme = useSetAtom(themeAtom),
     { i18n } = useTranslation(),
     navigate = useNavigate();
+  // Q-Music starts in its own theme. Hub reports its theme when the app opens;
+  // follow Hub only when that theme changes later.
+  const hubTheme = useRef<unknown>(
+    (window as unknown as { _qdnTheme?: string })._qdnTheme
+  );
   useEffect(() => {
     const initial = window as unknown as {
-      _qdnTheme?: string;
       _qdnLang?: string;
     };
-    if (initial._qdnTheme === 'dark' || initial._qdnTheme === 'light')
-      setTheme(initial._qdnTheme === 'dark' ? EnumTheme.DARK : EnumTheme.LIGHT);
     if (initial._qdnLang && supportedLanguages.includes(initial._qdnLang))
       void i18n.changeLanguage(initial._qdnLang);
     const receive = (event: MessageEvent) => {
@@ -35,9 +37,13 @@ export const useIframe = () => {
       } else if (
         data.action === 'THEME_CHANGED' &&
         (data.theme === 'dark' || data.theme === 'light')
-      )
-        setTheme(data.theme === 'dark' ? EnumTheme.DARK : EnumTheme.LIGHT);
-      else if (
+      ) {
+        const known = hubTheme.current;
+        hubTheme.current = data.theme;
+        const changed = known !== undefined && known !== data.theme;
+        if (changed)
+          setTheme(data.theme === 'dark' ? EnumTheme.DARK : EnumTheme.LIGHT);
+      } else if (
         data.action === 'LANGUAGE_CHANGED' &&
         typeof data.language === 'string' &&
         supportedLanguages.includes(data.language)

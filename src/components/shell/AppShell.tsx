@@ -1,6 +1,7 @@
 import { AppearanceDialog } from './AppearanceDialog';
 import { skinAtom } from '../../state/appearance';
-import { refreshAccount } from '../../qortal';
+import { refreshAccount, sendQort } from '../../qortal';
+import { AccountMenu } from './AccountMenu';
 import { appVersion } from '../../qapp-config';
 import {
   DarkModeRounded,
@@ -62,7 +63,11 @@ import { useAtom, useAtomValue } from 'jotai';
 import { useIframe } from '../../hooks/useIframeListener';
 import { useLibrary } from '../../hooks/useLibrary';
 import { queueLengthAtom } from '../../state/player';
-import { EnumTheme, themeAtom } from '../../state/global/system';
+import {
+  EnumTheme,
+  persistThemePreference,
+  themeAtom,
+} from '../../state/global/system';
 import { LibrarySync } from './LibrarySync';
 import { FloatingMiniPlayer } from '../player/FloatingMiniPlayer';
 
@@ -173,12 +178,7 @@ const NavigationContent = ({
 
     try {
       setIsSendingSupport(true);
-      await qortalRequest({
-        action: 'SEND_COIN',
-        coin: 'QORT',
-        recipient: supportRecipient,
-        amount,
-      });
+      await sendQort(supportRecipient, amount, 'Support transfer failed.');
       setSupportOpen(false);
       setSupportAmount('0');
       showSuccess(
@@ -586,33 +586,14 @@ export const AppShell = ({ children }: AppShellProps) => {
                 variant="outlined"
               />
             ) : null}
-            <Chip
-              label={
-                auth?.isLoadingUser
-                  ? 'Checking account…'
-                  : auth?.name
-                    ? `@${auth.name}`
-                    : auth?.address
-                      ? 'Wallet connected'
-                      : 'Guest mode'
-              }
-              onClick={() => void refreshAccount()}
-              title="Refresh Qortal account"
-              sx={{
-                maxWidth: { xs: 100, sm: 180 },
-                '& .MuiChip-label': {
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                },
-              }}
-              color="primary"
-              variant="outlined"
-            />
+            <AccountMenu />
             <IconButton
               color="inherit"
-              onClick={() =>
-                setTheme(isLightTheme ? EnumTheme.DARK : EnumTheme.LIGHT)
-              }
+              onClick={() => {
+                const next = isLightTheme ? EnumTheme.DARK : EnumTheme.LIGHT;
+                setTheme(next);
+                persistThemePreference(next);
+              }}
               aria-label={
                 isLightTheme ? 'Switch to dark theme' : 'Switch to light theme'
               }

@@ -1,4 +1,4 @@
-import { isEarBumpIdentifier } from '../utils/mediaOrigin';
+import { externalOrigin } from '../utils/mediaOrigin';
 import { isAbortError, throwIfAborted } from '../services/qdnRequests';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useGlobal } from '../qortal';
@@ -76,7 +76,7 @@ export const EditSongPage = () => {
   }, [song]);
 
   const handleSave = async () => {
-    if (isEarBumpIdentifier(decodedIdentifier)) return;
+    if (externalOrigin(decodedIdentifier)) return;
     if (
       !song ||
       isMetadataLoading ||
@@ -162,11 +162,12 @@ export const EditSongPage = () => {
     }
   };
 
-  if (isEarBumpIdentifier(decodedIdentifier))
+  if (externalOrigin(decodedIdentifier))
     return (
       <Alert severity="info">
-        Ear-Bump publications can be played and saved in Q-Music. Use Ear-Bump
-        to edit the original publication.
+        {externalOrigin(decodedIdentifier)} publications can be played and saved
+        in Q-Music. Use {externalOrigin(decodedIdentifier)} to edit the original
+        publication.
       </Alert>
     );
 
