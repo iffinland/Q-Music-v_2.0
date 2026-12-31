@@ -74,6 +74,9 @@ interface PendingRead {
 }
 const inflightCache = new Map<string, PendingRead>();
 let cacheGeneration = 0;
+// Many songs have no cover; ask the node about each of them only now and then.
+const COVER_TTL_MS = 5 * 60_000;
+const missingCovers = new Map<string, number>();
 const QDN_READY_STATUS = 'READY';
 const QDN_BUILDABLE_STATUSES = new Set([
   'PUBLISHED',
@@ -99,6 +102,7 @@ export const invalidateQdnCache = (
   predicate: (payload: Record<string, unknown>) => boolean
 ) => {
   cacheGeneration++;
+  missingCovers.clear();
   for (const key of resultCache.keys()) {
     if (predicate(JSON.parse(key))) resultCache.delete(key);
   }
@@ -443,12 +447,16 @@ export const getQdnResourceUrl = async (
   options: ReadOptions & { retries?: number; retryDelayMs?: number } = {}
 ): Promise<string | null> => {
   // URLs are node-specific; never retain a previous node's URL in storage.
+  const isCover = service === 'THUMBNAIL' || service === 'IMAGE';
+  const coverKey = `${service}:${name.toLowerCase()}:${identifier}`;
+  if (isCover && (missingCovers.get(coverKey) ?? 0) > Date.now())
+    throw new Error('Resource does not exist');
   for (let attempt = 0; ; attempt++) {
     throwIfAborted(options.signal);
     try {
       return await runCached(
         { action: 'GET_QDN_RESOURCE_URL', service, name, identifier },
-        0,
+        isCover ? COVER_TTL_MS : 0,
         (value) => {
           if (
             typeof value !== 'string' ||
@@ -465,6 +473,8 @@ export const getQdnResourceUrl = async (
       );
     } catch (error) {
       throwIfAborted(options.signal);
+      if (isCover && /does not exist/i.test(requestError(error)))
+        missingCovers.set(coverKey, Date.now() + COVER_TTL_MS);
       if (attempt >= (options.retries ?? 0))
         throw new Error(
           requestError(error, 'Audio could not be loaded. Please retry.')
@@ -504,7 +514,8 @@ export const findExactQdnResource = async (
         item.name?.toLowerCase() === name.toLowerCase() &&
         item.identifier === identifier
     );
-    if (match) return shouldHideQdnResource(match) ? null : match;
+    // An exact address needs no title in the index to be trusted.
+    if (match) return hasDeletedMarker(match) ? null : match;
     if (page.length < 100) return null;
     offset += page.length;
     throwIfAborted(options.signal);

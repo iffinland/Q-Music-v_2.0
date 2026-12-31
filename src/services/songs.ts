@@ -1,29 +1,26 @@
 import { indexTags } from '../utils/musicSearch';
 import {
-  SONG_PREFIXES,
   coverResource,
+  isNodeFmIdentifier,
   matchingMediaPrefix,
 } from '../utils/mediaOrigin';
 import {
   MAX_AUTOMATIC_AUDIO_REUSE_BYTES,
   readBoundedAudio,
 } from './boundedFile';
-import { describeNodeFmSongs, isStationJingle } from './nodeFm';
+import { detailsFromFilename, isStationJingle } from './nodeFm';
+import { describeResource, knownDetails, loadDetails } from './resourceDetails';
 import { enrichKnownSong, metadataRevision } from './songDescriptors';
 import {
   findExactQdnResource,
   getQdnResourceProperties,
   getQdnResourceUrl,
+  shouldHideQdnResource,
 } from './qdn';
 import type { QdnSearchResource, SongSummary } from '../types/media';
 import { buildTitleFromIdentifier } from '../utils/mediaTitles';
 import { parseSongMetadata } from '../utils/songMetadata';
-import { mediaKey, mergeMedia } from '../utils/mediaIdentity';
-import {
-  readMediaPrefixesPage,
-  type MediaPageOptions,
-  type MediaCursor,
-} from './mediaPages';
+import { mediaKey } from '../utils/mediaIdentity';
 import { throwIfAborted, type ReadOptions } from './qdnRequests';
 
 const inferAudioExtension = (contentType?: string) => {
@@ -75,7 +72,11 @@ const resolveAudioFilename = (
   return `${identifier}.${inferAudioExtension(mimeType)}`;
 };
 
-const mapSongResource = (resource: QdnSearchResource): SongSummary | null => {
+export const mapSongResource = (
+  listed: QdnSearchResource
+): SongSummary | null => {
+  const resource = describeResource(listed);
+  if (shouldHideQdnResource(resource)) return null;
   const identifier =
     typeof resource.identifier === 'string' ? resource.identifier : '';
   const publisher = typeof resource.name === 'string' ? resource.name : '';
@@ -94,20 +95,31 @@ const mapSongResource = (resource: QdnSearchResource): SongSummary | null => {
   const resourceTitle =
     typeof resource.title === 'string' ? resource.title.trim() : '';
 
-  return enrichKnownSong({
+  const details = isNodeFmIdentifier(identifier)
+    ? knownDetails(listed)
+    : undefined;
+  const fromFile = detailsFromFilename(details?.f, metadataTitle || undefined);
+  // The index keeps only the start of a long title.
+  const fullTitle = parsedDescription.title?.startsWith(metadataTitle)
+    ? parsedDescription.title
+    : undefined;
+  const song = enrichKnownSong({
     id: mediaKey('AUDIO', publisher, identifier),
     identifier,
     publisher,
     title:
+      fullTitle ||
       metadataTitle ||
       resourceTitle ||
+      fromFile.title ||
       parsedDescription.title ||
       buildTitleFromIdentifier(
         identifier,
         matchingMediaPrefix(identifier, 'song')
       ),
-    artist: parsedDescription.author || publisher,
-    album: parsedDescription.album,
+    artist:
+      parsedDescription.author || details?.a || fromFile.artist || publisher,
+    album: parsedDescription.album || details?.l,
     genre: parsedDescription.genre,
     mood: parsedDescription.mood,
     language: parsedDescription.language,
@@ -131,47 +143,9 @@ const mapSongResource = (resource: QdnSearchResource): SongSummary | null => {
         : resource.description
     ),
   });
+  return isStationJingle(song) ? null : song;
 };
 
-export const fetchSongsPage = async (options: MediaPageOptions = {}) => {
-  const page = await readMediaPrefixesPage(
-    'AUDIO',
-    SONG_PREFIXES,
-    mapSongResource,
-    options
-  );
-  const items = await describeNodeFmSongs(page.items, options);
-  return { ...page, items: items.filter((song) => !isStationJingle(song)) };
-};
-export const fetchSongs = async (options: MediaPageOptions = {}) =>
-  (await fetchSongsPage(options)).items;
-export const fetchAllSongs = async (
-  options: MediaPageOptions & { onPage?: (songs: SongSummary[]) => void } = {}
-): Promise<SongSummary[]> => {
-  let allSongs: SongSummary[] = [];
-  let offset = 0;
-  let cursor: MediaCursor | undefined;
-  const before = options.before ?? Date.now() + 1;
-  while (true) {
-    const page = await fetchSongsPage({
-      ...options,
-      before,
-      limit: 100,
-      offset,
-      cursor,
-    });
-    throwIfAborted(options.signal);
-    allSongs = mergeMedia(allSongs, page.items);
-    options.onPage?.(allSongs);
-    if (!page.hasMore) return allSongs;
-    offset = page.nextOffset;
-    cursor = page.nextCursor;
-  }
-};
-export const fetchSongsByPublisher = (
-  publisher: string,
-  options: MediaPageOptions = {}
-) => fetchSongs({ ...options, publisher });
 export const fetchSongByIdentifier = async (
   publisher: string,
   identifier: string,
@@ -183,8 +157,9 @@ export const fetchSongByIdentifier = async (
     identifier,
     options
   );
-  const song = resource ? mapSongResource(resource) : null;
-  return song ? (await describeNodeFmSongs([song], options))[0] : null;
+  if (!resource) return null;
+  await loadDetails('AUDIO', resource, options);
+  return mapSongResource(resource);
 };
 
 export const resolveSongArtwork = async (

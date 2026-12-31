@@ -2,6 +2,7 @@ import { matchingMediaPrefix, externalOrigin } from '../utils/mediaOrigin';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useGlobal } from '../qortal';
 import { useEffect, useMemo, useState } from 'react';
+import { searchMusic } from '../utils/musicSearch';
 import { useParams } from 'react-router-dom';
 import { PageHero } from '../components/common/PageHero';
 import { SectionCard } from '../components/common/SectionCard';
@@ -41,8 +42,8 @@ export const EditPlaylistPage = () => {
     publisher,
     decodedIdentifier
   );
-  const [songLimit, setSongLimit] = useState(100);
-  const songFeed = useSongsFeed(songLimit);
+  const [songLimit, setSongLimit] = useState(30);
+  const songFeed = useSongsFeed(Infinity);
   const { songs } = songFeed;
   const { publishPlaylist } = useMediaPublish();
   const [title, setTitle] = useState('');
@@ -65,13 +66,10 @@ export const EditPlaylistPage = () => {
 
   const availableSongs = useMemo(() => {
     const merged = [...songs];
+    const keys = new Set(songs.map((song) => toSongKey(song)));
 
     (playlist?.songs || []).forEach((song) => {
-      const exists = merged.some(
-        (entry) =>
-          entry.publisher === song.publisher &&
-          entry.identifier === song.identifier
-      );
+      const exists = keys.has(toSongKey(song));
 
       if (!exists) {
         merged.push({
@@ -99,16 +97,11 @@ export const EditPlaylistPage = () => {
       .filter(isSongSummary);
   }, [availableSongs, selectedSongKeys]);
 
-  const visibleSongs = useMemo(() => {
-    const normalized = songQuery.trim().toLowerCase();
-    return availableSongs.filter((song) => {
-      if (!normalized) return true;
-      return [song.title, song.artist, song.publisher]
-        .join(' ')
-        .toLowerCase()
-        .includes(normalized);
-    });
-  }, [availableSongs, songQuery]);
+  const matchingSongs = useMemo(
+    () => searchMusic(availableSongs, songQuery),
+    [availableSongs, songQuery]
+  );
+  const visibleSongs = matchingSongs.slice(0, songLimit);
 
   const toggleSong = (key: string) => {
     setSelectedSongKeys((current) =>
@@ -192,12 +185,6 @@ export const EditPlaylistPage = () => {
         title={playlist ? `Edit ${playlist.title}` : 'Edit playlist'}
         description="Update playlist metadata, track membership and order, then republish on the same identifier."
       />
-      <Button
-        disabled={songFeed.isLoading || !songFeed.hasMore || isSaving}
-        onClick={() => setSongLimit((value) => value + 100)}
-      >
-        Load more songs for selection
-      </Button>
       {songFeed.error ? (
         <Alert
           severity="warning"
@@ -346,6 +333,11 @@ export const EditPlaylistPage = () => {
                 />
               );
             })}
+            {matchingSongs.length > songLimit ? (
+              <Button onClick={() => setSongLimit((value) => value + 60)}>
+                Show more songs
+              </Button>
+            ) : null}
           </Stack>
 
           <Button

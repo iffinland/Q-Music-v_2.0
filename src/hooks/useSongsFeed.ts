@@ -1,6 +1,7 @@
-import { fetchSongsPage } from '../services/songs';
-import { useMediaFeed } from './useMediaFeed';
+import { songCatalog } from '../services/catalog';
+import { useCatalogFeed, useSongCatalog } from './useCatalog';
+const reload = () => void songCatalog.reload();
 export const useSongsFeed = (limit = 24, publisher?: string) => {
-  const { items, ...rest } = useMediaFeed(fetchSongsPage, limit, publisher);
-  return { songs: items, ...rest };
+  const { items, ...rest } = useCatalogFeed(useSongCatalog(), limit, publisher);
+  return { songs: items, ...rest, retry: reload, refresh: reload };
 };

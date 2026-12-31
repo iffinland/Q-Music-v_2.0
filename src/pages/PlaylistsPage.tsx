@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { buildPlaylistSearchText } from '../utils/musicSearch';
+import { LetterFilter } from '../components/common/LetterFilter';
+import { compareText, letterGroup, searchMusic } from '../utils/musicSearch';
 import { MediaCard } from '../components/common/MediaCard';
 import {
   CardSkeletons,
@@ -17,94 +18,63 @@ import {
   Typography,
 } from '@mui/material';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { usePlaylistsFeed } from '../hooks/usePlaylistsFeed';
-import { fetchAllPlaylists } from '../services/playlists';
-import { useMediaCatalog } from '../hooks/useMediaCatalog';
+import { usePlaylistCatalog } from '../hooks/useCatalog';
+import { playlistCatalog } from '../services/catalog';
 import { usePlaylistCounts } from '../hooks/usePlaylistCounts';
-import { mergeMedia } from '../utils/mediaIdentity';
 import { emitMediaRefresh } from '../utils/mediaEvents';
 
 export const PlaylistsPage = () => {
   const pageSize = 20;
-  const [limit, setLimit] = useState(pageSize);
   const [selection, setSelection] = useState({ key: '', page: 1 });
   const [titleLetter, setTitleLetter] = useState('ALL');
   const playlistPlayer = usePlaylistPlayback();
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<'latest' | 'title' | 'tracks'>('latest');
-  const { playlists, isLoading, error, hasMore, retry } =
-    usePlaylistsFeed(limit);
+  const { items: playlists, isLoading, complete, error } = usePlaylistCatalog();
   const deferredQuery = useDeferredValue(query);
 
-  const expanded =
-    Boolean(deferredQuery.trim()) ||
-    sortBy !== 'latest' ||
-    titleLetter !== 'ALL';
-  const catalog = useMediaCatalog(fetchAllPlaylists, expanded);
-  const allPlaylists = useMemo(
-    () => mergeMedia(playlists, catalog.items),
-    [playlists, catalog.items]
-  );
   const { counts, isLoading: countsLoading } = usePlaylistCounts(
-    allPlaylists,
+    playlists,
     sortBy === 'tracks'
   );
-  const visiblePlaylists = useMemo(() => {
-    const normalizedQuery = deferredQuery.trim().toLowerCase();
-    const filtered = (expanded ? allPlaylists : playlists)
+  const matchingPlaylists = useMemo(() => {
+    const found = searchMusic(playlists, deferredQuery);
+    if (sortBy === 'latest') return found;
+    if (sortBy === 'title')
+      return [...found].sort((left, right) =>
+        compareText(left.title, right.title)
+      );
+    return found
       .map((item) => ({
         ...item,
         songCount: counts[item.id] ?? item.songCount,
       }))
-      .filter((playlist) => {
-        if (
-          titleLetter !== 'ALL' &&
-          !playlist.title.trim().toUpperCase().startsWith(titleLetter)
-        )
-          return false;
-        if (!normalizedQuery) return true;
-        return buildPlaylistSearchText(playlist)
-          .toLowerCase()
-          .includes(normalizedQuery);
-      });
-
-    return [...filtered].sort((left, right) => {
-      if (sortBy === 'title') {
-        return left.title.localeCompare(right.title);
-      }
-      if (sortBy === 'tracks') {
-        return (right.songCount ?? -1) - (left.songCount ?? -1);
-      }
-      return (
-        (right.created || right.updated || 0) -
-        (left.created || left.updated || 0)
-      );
-    });
-  }, [
-    deferredQuery,
-    playlists,
-    sortBy,
-    expanded,
-    allPlaylists,
-    counts,
-    titleLetter,
-  ]);
+      .sort((left, right) => (right.songCount ?? -1) - (left.songCount ?? -1));
+  }, [deferredQuery, playlists, sortBy, counts]);
+  const letters = useMemo(
+    () => new Set(matchingPlaylists.map((item) => letterGroup(item.title))),
+    [matchingPlaylists]
+  );
+  const visiblePlaylists = useMemo(
+    () =>
+      titleLetter === 'ALL'
+        ? matchingPlaylists
+        : matchingPlaylists.filter(
+            (item) => letterGroup(item.title) === titleLetter
+          ),
+    [matchingPlaylists, titleLetter]
+  );
 
   const queryKey = JSON.stringify([deferredQuery, sortBy, titleLetter]);
   const pageCount = Math.max(1, Math.ceil(visiblePlaylists.length / pageSize));
-  const morePages = expanded ? catalog.isLoading : hasMore && !error;
   const requestedPage = selection.key === queryKey ? selection.page : 1;
-  const page =
-    !morePages && !isLoading && !catalog.isLoading
-      ? Math.min(requestedPage, pageCount)
-      : requestedPage;
+  const page = isLoading ? requestedPage : Math.min(requestedPage, pageCount);
   const pagePlaylists = visiblePlaylists.slice(
     (page - 1) * pageSize,
     page * pageSize
   );
   const changePage = (next: number) => {
     setSelection({ key: queryKey, page: next });
-    if (!expanded) setLimit((current) => Math.max(current, next * pageSize));
     document
       .getElementById('playlist-results')
       ?.scrollIntoView?.({ block: 'start' });
@@ -123,22 +93,11 @@ export const PlaylistsPage = () => {
       {error ? (
         <Alert
           severity="warning"
-          action={<Button onClick={retry}>Retry</Button>}
+          action={
+            <Button onClick={() => void playlistCatalog.reload()}>Retry</Button>
+          }
         >
-          {error}
-        </Alert>
-      ) : null}
-      {catalog.error ? (
-        <Alert
-          severity="warning"
-          action={<Button onClick={catalog.retry}>Retry search</Button>}
-        >
-          {catalog.error} Showing results loaded so far.
-        </Alert>
-      ) : null}
-      {catalog.isLoading ? (
-        <Alert severity="info">
-          Searching playlists. More results may appear.
+          {error} Showing the playlists loaded so far.
         </Alert>
       ) : null}
       {countsLoading ? (
@@ -146,10 +105,7 @@ export const PlaylistsPage = () => {
           Loading track counts. You can open a playlist now.
         </Typography>
       ) : null}
-      <Button
-        onClick={emitMediaRefresh}
-        disabled={isLoading || catalog.isLoading}
-      >
+      <Button onClick={emitMediaRefresh} disabled={isLoading}>
         Refresh playlists
       </Button>
       <Stack
@@ -197,23 +153,22 @@ export const PlaylistsPage = () => {
         <Typography variant="body2" color="text.secondary">
           Jump by playlist title
         </Typography>
-        <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.75}>
-          {['ALL', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')].map((letter) => (
-            <Button
-              key={letter}
-              size="small"
-              variant={titleLetter === letter ? 'contained' : 'outlined'}
-              onClick={() => setTitleLetter(letter)}
-              sx={{ minWidth: 36 }}
-            >
-              {letter === 'ALL' ? 'All' : letter}
-            </Button>
-          ))}
-        </Stack>
+        <LetterFilter
+          value={titleLetter}
+          available={letters}
+          onChange={setTitleLetter}
+        />
       </Stack>
       {playlistPlayer.error ? (
         <Alert severity="warning">{playlistPlayer.error}</Alert>
       ) : null}
+      <Typography role="status" variant="body2" color="text.secondary">
+        {visiblePlaylists.length === playlists.length
+          ? `${playlists.length} playlists`
+          : `${visiblePlaylists.length} of ${playlists.length} playlists`}
+        {isLoading ? ' · loading more…' : ''}
+        {!isLoading && !complete ? ' · the list is incomplete' : ''}
+      </Typography>
       <Box id="playlist-results" sx={{ scrollMarginTop: 90 }}>
         <MediaGrid kind="playlist">
           {isLoading && !pagePlaylists.length ? (
@@ -231,22 +186,14 @@ export const PlaylistsPage = () => {
           )}
         </MediaGrid>
       </Box>
-      {!isLoading && !catalog.isLoading && !pagePlaylists.length ? (
-        <Typography color="text.secondary">
-          No matching playlists on this page.
-        </Typography>
-      ) : null}
-      {expanded && !catalog.complete ? (
-        <Typography variant="caption" color="text.secondary">
-          Results and alphabetical order include the catalog loaded so far; more
-          results may appear.
-        </Typography>
+      {!isLoading && !pagePlaylists.length ? (
+        <Typography color="text.secondary">No matching playlists.</Typography>
       ) : null}
       <MediaPagination
         page={page}
         pages={pageCount}
-        more={morePages}
-        busy={isLoading || catalog.isLoading}
+        more={false}
+        busy={false}
         onChange={changePage}
       />
     </Stack>

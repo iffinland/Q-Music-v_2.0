@@ -198,8 +198,8 @@ describe('My Music keeps ownership and editing boundaries', () => {
     );
     const songs = screen.getByRole('region', { name: 'Your Songs' });
     expect(within(songs).getAllByRole('article')).toHaveLength(20);
-    expect(m.feed).toHaveBeenLastCalledWith(20, 'Alice');
-    expect(m.playlistFeed).toHaveBeenLastCalledWith(20, 'Alice');
+    expect(m.feed).toHaveBeenLastCalledWith(Infinity, 'Alice');
+    expect(m.playlistFeed).toHaveBeenLastCalledWith(Infinity, 'Alice');
     expect(m.detail).not.toHaveBeenCalled();
     expect(
       within(songs)
@@ -210,8 +210,8 @@ describe('My Music keeps ownership and editing boundaries', () => {
       within(songs).getByRole('button', { name: 'Go to page 2' })
     );
     expect(within(songs).getAllByRole('article')).toHaveLength(5);
-    expect(m.feed).toHaveBeenLastCalledWith(40, 'Alice');
-    expect(m.playlistFeed).toHaveBeenLastCalledWith(20, 'Alice');
+    expect(m.feed).toHaveBeenLastCalledWith(Infinity, 'Alice');
+    expect(m.playlistFeed).toHaveBeenLastCalledWith(Infinity, 'Alice');
   });
   it.each(['classic', 'modern'] as const)(
     'keeps Ear-Bump and foreign-owner edit restrictions in %s',
@@ -254,7 +254,7 @@ describe('My Music keeps ownership and editing boundaries', () => {
     m.ownerSongs = [{ ...song(100), publisher: 'Bob' }];
     m.ownerPlaylists = [];
     view.rerender(myMusic());
-    expect(m.feed).toHaveBeenLastCalledWith(20, 'Bob');
+    expect(m.feed).toHaveBeenLastCalledWith(Infinity, 'Bob');
     expect(screen.getByRole('heading', { name: 'Track 100' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Track 20' })).toBeNull();
   });

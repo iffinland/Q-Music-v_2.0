@@ -31,11 +31,11 @@ const sections = [
     title: 'Finding music',
     paragraphs: [
       'Use Search in the menu or the Home search box to find songs, playlists, artists and publishers together. All shows a short preview; the other tabs show each result type separately. Artist and publisher tabs match names, while song and playlist tabs search the available indexed metadata, including tags.',
-      'Search checks a small batch first. Search more music continues from the saved position. Incomplete results are labelled, and changing tabs or editing the query reuses the index already checked rather than starting it again.',
-      'Discover Mix in the menu or Home finds up to 20 songs using small batches from recent and randomly chosen older parts of the node index. Find a mix does not interrupt playback. Play mix replaces the queue; Find another mix excludes songs in the current preview. This is a time-based sample, not uniform random access to every QDN song. It needs no wallet approval and publishes nothing.',
-      'Home and Browse include music published through Q-Music and Ear-Bump, and songs published through NodeFM. Use Browse search, filters and alphabet buttons to find songs. Some searches need more index results; the page tells you when results are still incomplete.',
-      'Publisher and artist names on cards, details and the mini-player open their music collections. Publisher pages load only that Qortal name. Artist collections use published names from the index; Search more songs checks another small batch without scanning the entire catalog at once.',
-      'Select a card or its Details link for full information. Close details or use Back to return to the previous view. The numbered pages load more results as you browse, without requiring a total catalog count first.',
+      'Capital letters, accents and punctuation do not matter, and part of a name is enough: beyonce finds Beyoncé, and acdc finds AC/DC. Cyrillic names are also found by their Latin spelling. Type nodefm, ear-bump or q-music to find songs by the app that published them. Several words must all match.',
+      'Discover Mix in the menu or Home picks up to 20 songs at random from the whole song list, old and new. Find a mix does not interrupt playback. Play mix replaces the queue; Find another mix excludes songs in the current preview. It needs no wallet approval and publishes nothing.',
+      'Home and Browse include music published through Q-Music and Ear-Bump, and songs published through NodeFM. In Browse, choose whether the letter buttons use the artist or the song title. 0–9 holds names that start with a number, and Other holds other alphabets. The number above the songs tells how many match.',
+      'Publisher and artist names on cards, details and the mini-player open their music collections. Publisher pages show only that Qortal name. Artist collections use the names given by publishers, so the same artist can appear under different spellings.',
+      'Select a card or its Details link for full information. Close details or use Back to return to the previous view. Q-Music reads the song list from your node once and shares it between all pages. Refresh reads it again.',
     ],
   },
   {

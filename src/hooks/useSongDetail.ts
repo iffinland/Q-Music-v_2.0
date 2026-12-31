@@ -1,10 +1,16 @@
 import { loadSongDocument } from '../services/songDescriptors';
 import { useEffect, useState } from 'react';
+import { songCatalog } from '../services/catalog';
 import { isAbortError } from '../services/qdnRequests';
 import { fetchSongByIdentifier } from '../services/songs';
 import type { SongSummary } from '../types/media';
 
-export const useSongDetail = (publisher?: string, identifier?: string) => {
+export const useSongDetail = (
+  publisher?: string,
+  identifier?: string,
+  /** Show the listed song at once and update it when the node has answered. */
+  preview = false
+) => {
   const [song, setSong] = useState<SongSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,10 +31,11 @@ export const useSongDetail = (publisher?: string, identifier?: string) => {
         return;
       }
 
-      setSong(null);
+      const listed = preview ? songCatalog.find(publisher, identifier) : null;
+      setSong(listed);
       setMetadataError(null);
       setIsMetadataLoading(false);
-      setIsLoading(true);
+      setIsLoading(!listed);
       setError(null);
 
       try {
@@ -69,7 +76,7 @@ export const useSongDetail = (publisher?: string, identifier?: string) => {
           }
         }
       } catch (loadError) {
-        if (!cancelled && !isAbortError(loadError)) {
+        if (!cancelled && !listed && !isAbortError(loadError)) {
           setError(
             loadError instanceof Error
               ? loadError.message
@@ -89,7 +96,7 @@ export const useSongDetail = (publisher?: string, identifier?: string) => {
       cancelled = true;
       controller.abort();
     };
-  }, [identifier, publisher, attempt]);
+  }, [identifier, publisher, attempt, preview]);
 
   return {
     song,

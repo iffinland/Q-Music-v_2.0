@@ -1,6 +1,5 @@
 import { indexTags } from '../utils/musicSearch';
 import {
-  PLAYLIST_PREFIXES,
   matchingMediaPrefix,
   isEarBumpIdentifier,
   safeEarBumpImage,
@@ -10,15 +9,12 @@ import {
   getQdnResourceUrl,
   findExactQdnResource,
   isQdnResourceReady,
+  shouldHideQdnResource,
   waitForQdnResourceReady,
 } from './qdn';
-import { mediaKey, mergeMedia } from '../utils/mediaIdentity';
-import {
-  readMediaPrefixesPage,
-  type MediaPageOptions,
-  type MediaCursor,
-} from './mediaPages';
-import { throwIfAborted, type ReadOptions } from './qdnRequests';
+import { mediaKey } from '../utils/mediaIdentity';
+import { describeResource, loadDetails } from './resourceDetails';
+import type { ReadOptions } from './qdnRequests';
 import type {
   PlaylistDetail,
   PlaylistSongReference,
@@ -51,9 +47,13 @@ const normalizeString = (value: unknown): string => {
   return value.trim();
 };
 
-const mapPlaylistSummary = (
-  resource: QdnSearchResource
+export const mapPlaylistSummary = (
+  listed: QdnSearchResource
 ): PlaylistSummary | null => {
+  // A small playlist without a title stays hidden until its title is known: it
+  // can also be a removed one.
+  const resource = describeResource(listed);
+  if (shouldHideQdnResource(resource)) return null;
   const identifier = normalizeString(resource.identifier);
   const publisher = normalizeString(resource.name);
   if (!identifier || !publisher) return null;
@@ -151,45 +151,6 @@ const mapPlaylistSongReference = (
   };
 };
 
-export const fetchPlaylistsPage = (options: MediaPageOptions = {}) =>
-  readMediaPrefixesPage(
-    'PLAYLIST',
-    PLAYLIST_PREFIXES,
-    mapPlaylistSummary,
-    options
-  );
-export const fetchPlaylists = async (
-  options: MediaPageOptions = {}
-): Promise<PlaylistSummary[]> => (await fetchPlaylistsPage(options)).items;
-export const fetchPlaylistsByPublisher = (
-  publisher: string,
-  options: MediaPageOptions = {}
-) => fetchPlaylists({ ...options, publisher });
-export const fetchAllPlaylists = async (
-  options: MediaPageOptions & {
-    onPage?: (items: PlaylistSummary[]) => void;
-  } = {}
-) => {
-  let items: PlaylistSummary[] = [];
-  let offset = 0;
-  let cursor: MediaCursor | undefined;
-  const before = options.before ?? Date.now() + 1;
-  while (true) {
-    const page = await fetchPlaylistsPage({
-      ...options,
-      before,
-      limit: 100,
-      offset,
-      cursor,
-    });
-    throwIfAborted(options.signal);
-    items = mergeMedia(items, page.items);
-    options.onPage?.(items);
-    if (!page.hasMore) return items;
-    offset = page.nextOffset;
-    cursor = page.nextCursor;
-  }
-};
 export const fetchPlaylistDetail = async (
   publisher: string,
   identifier: string,
@@ -201,6 +162,7 @@ export const fetchPlaylistDetail = async (
     identifier,
     options
   );
+  if (resource) await loadDetails('PLAYLIST', resource, options);
   const summary = resource ? mapPlaylistSummary(resource) : null;
   if (!summary) return null;
   const payload = await loadPlaylistPayload(publisher, identifier, options);

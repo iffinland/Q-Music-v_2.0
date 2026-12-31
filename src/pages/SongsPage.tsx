@@ -1,4 +1,5 @@
-import { buildSongSearchText } from '../utils/musicSearch';
+import { LetterFilter } from '../components/common/LetterFilter';
+import { compareText, letterGroup, searchMusic } from '../utils/musicSearch';
 import { Link } from 'react-router-dom';
 import { MediaCard } from '../components/common/MediaCard';
 import {
@@ -13,169 +14,110 @@ import {
   MenuItem,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useLibrary } from '../hooks/useLibrary';
 import { useMiniPlayer } from '../hooks/useMiniPlayer';
-import { useSongsFeed } from '../hooks/useSongsFeed';
-import { fetchAllSongs } from '../services/songs';
-import { useMediaCatalog } from '../hooks/useMediaCatalog';
-import { mergeMedia } from '../utils/mediaIdentity';
+import { useSongCatalog } from '../hooks/useCatalog';
+import { songCatalog } from '../services/catalog';
 import { emitMediaRefresh } from '../utils/mediaEvents';
 import { songQueue } from '../utils/songQueue';
 import type { SongSummary } from '../types/media';
 
-type SongStringField =
-  | 'publisher'
-  | 'genre'
-  | 'language'
-  | 'artist'
-  | 'title'
-  | 'album'
-  | 'mood'
-  | 'notes'
-  | 'publishedDate'
-  | 'identifier';
+type FilterField = 'publisher' | 'genre' | 'language';
 
-const getUniqueValues = (songs: SongSummary[], key: SongStringField) =>
-  Array.from(
-    new Set(
-      songs
-        .map((song) => song[key])
-        .filter((value): value is string => Boolean(value?.trim()))
-        .map((value) => value.trim())
-    )
-  ).sort((left, right) => left.localeCompare(right));
+/** "Rock" and "rock" are one choice. */
+const sameValue = (value?: string) => (value || '').trim().toLowerCase();
+const getUniqueValues = (songs: SongSummary[], key: FilterField) => {
+  const values = new Map<string, string>();
+  for (const song of songs) {
+    const id = sameValue(song[key]);
+    if (id && !values.has(id)) values.set(id, song[key]!.trim());
+  }
+  return [...values.values()].sort(compareText);
+};
 
 export const SongsPage = () => {
   const pageSize = 20;
-  const [limit, setLimit] = useState(pageSize);
   const [selection, setSelection] = useState({ key: '', page: 1 });
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<'latest' | 'title' | 'artist'>('latest');
-  const [artistLetter, setArtistLetter] = useState<string>('ALL');
+  const [letter, setLetter] = useState<string>('ALL');
+  const [letterField, setLetterField] = useState<'artist' | 'title'>('artist');
   const [selectedGenre, setSelectedGenre] = useState<string>('ALL');
   const [selectedLanguage, setSelectedLanguage] = useState<string>('ALL');
   const [selectedPublisher, setSelectedPublisher] = useState<string>('ALL');
-  const [catalogRequested, setCatalogRequested] = useState(false);
-  const { songs, isLoading, error, hasMore, retry } = useSongsFeed(limit);
+  const { items: songs, isLoading, complete, error } = useSongCatalog();
   const { addRecentSong } = useLibrary();
   const { playQueue } = useMiniPlayer();
   const deferredQuery = useDeferredValue(query);
 
-  const isExtendedSearchActive =
-    Boolean(deferredQuery.trim()) ||
-    artistLetter !== 'ALL' ||
-    sortBy !== 'latest' ||
-    selectedGenre !== 'ALL' ||
-    selectedLanguage !== 'ALL' ||
-    selectedPublisher !== 'ALL';
-  const catalog = useMediaCatalog(
-    fetchAllSongs,
-    isExtendedSearchActive || catalogRequested
-  );
-  const allAvailableSongs = useMemo(
-    () => mergeMedia(songs, catalog.items),
-    [songs, catalog.items]
-  );
-
-  const alphabet = useMemo(() => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), []);
-  const genreOptions = useMemo(
-    () => getUniqueValues(allAvailableSongs, 'genre'),
-    [allAvailableSongs]
-  );
+  const genreOptions = useMemo(() => getUniqueValues(songs, 'genre'), [songs]);
   const languageOptions = useMemo(
-    () => getUniqueValues(allAvailableSongs, 'language'),
-    [allAvailableSongs]
+    () => getUniqueValues(songs, 'language'),
+    [songs]
   );
   const publisherOptions = useMemo(
-    () => getUniqueValues(allAvailableSongs, 'publisher'),
-    [allAvailableSongs]
+    () => getUniqueValues(songs, 'publisher'),
+    [songs]
   );
 
-  const visibleSongs = useMemo(() => {
-    const normalizedQuery = deferredQuery.trim().toLowerCase();
-    const queryTerms = normalizedQuery.split(/\s+/).filter(Boolean);
-    const sourceSongs = isExtendedSearchActive ? allAvailableSongs : songs;
-    const filtered = sourceSongs.filter((song) => {
-      const normalizedArtist = song.artist.trim().toUpperCase();
-      const matchesLetter =
-        artistLetter === 'ALL'
-          ? true
-          : normalizedArtist.startsWith(artistLetter);
-      const matchesGenre =
-        selectedGenre === 'ALL'
-          ? true
-          : (song.genre || '').trim() === selectedGenre;
-      const matchesLanguage =
-        selectedLanguage === 'ALL'
-          ? true
-          : (song.language || '').trim() === selectedLanguage;
-      const matchesPublisher =
-        selectedPublisher === 'ALL'
-          ? true
-          : song.publisher.trim() === selectedPublisher;
-
-      if (
-        !matchesLetter ||
-        !matchesGenre ||
-        !matchesLanguage ||
-        !matchesPublisher
-      ) {
-        return false;
-      }
-
-      if (!queryTerms.length) return true;
-      const searchText = buildSongSearchText(song).toLowerCase();
-      return queryTerms.every((term) => searchText.includes(term));
-    });
-
-    return [...filtered].sort((left, right) => {
-      if (sortBy === 'title') {
-        return left.title.localeCompare(right.title);
-      }
-      if (sortBy === 'artist') {
-        return left.artist.localeCompare(right.artist);
-      }
-      return (
-        (right.created || right.updated || 0) -
-        (left.created || left.updated || 0)
-      );
-    });
+  // Everything except the letter, so that the letters show where songs are.
+  const matchingSongs = useMemo(() => {
+    const found = searchMusic(songs, deferredQuery).filter(
+      (song) =>
+        (selectedGenre === 'ALL' ||
+          sameValue(song.genre) === sameValue(selectedGenre)) &&
+        (selectedLanguage === 'ALL' ||
+          sameValue(song.language) === sameValue(selectedLanguage)) &&
+        (selectedPublisher === 'ALL' ||
+          sameValue(song.publisher) === sameValue(selectedPublisher))
+    );
+    if (sortBy === 'latest') return found;
+    return [...found].sort(
+      (left, right) =>
+        compareText(left[sortBy], right[sortBy]) ||
+        compareText(left.title, right.title)
+    );
   }, [
-    artistLetter,
-    allAvailableSongs,
     deferredQuery,
-    isExtendedSearchActive,
     selectedGenre,
     selectedLanguage,
     selectedPublisher,
     songs,
     sortBy,
   ]);
+  const letters = useMemo(
+    () => new Set(matchingSongs.map((song) => letterGroup(song[letterField]))),
+    [matchingSongs, letterField]
+  );
+  const visibleSongs = useMemo(
+    () =>
+      letter === 'ALL'
+        ? matchingSongs
+        : matchingSongs.filter(
+            (song) => letterGroup(song[letterField]) === letter
+          ),
+    [matchingSongs, letter, letterField]
+  );
   const queryKey = JSON.stringify([
     deferredQuery,
     sortBy,
-    artistLetter,
+    letter,
+    letterField,
     selectedGenre,
     selectedLanguage,
     selectedPublisher,
   ]);
   const pageCount = Math.max(1, Math.ceil(visibleSongs.length / pageSize));
-  const morePages = isExtendedSearchActive
-    ? catalog.isLoading
-    : hasMore && !error;
   const requestedPage = selection.key === queryKey ? selection.page : 1;
-  const page =
-    !morePages && !isLoading && !catalog.isLoading
-      ? Math.min(requestedPage, pageCount)
-      : requestedPage;
+  const page = isLoading ? requestedPage : Math.min(requestedPage, pageCount);
   const pageSongs = visibleSongs.slice((page - 1) * pageSize, page * pageSize);
   const changePage = (next: number) => {
     setSelection({ key: queryKey, page: next });
-    if (!isExtendedSearchActive)
-      setLimit((current) => Math.max(current, next * pageSize));
     document
       .getElementById('song-results')
       ?.scrollIntoView?.({ block: 'start' });
@@ -200,30 +142,16 @@ export const SongsPage = () => {
       {error ? (
         <Alert
           severity="warning"
-          action={<Button onClick={retry}>Retry</Button>}
+          action={
+            <Button onClick={() => void songCatalog.reload()}>Retry</Button>
+          }
         >
-          {error}
+          {error} Showing the songs loaded so far.
         </Alert>
       ) : null}
-      {catalog.error ? (
-        <Alert
-          severity="warning"
-          action={<Button onClick={catalog.retry}>Retry search</Button>}
-        >
-          {catalog.error} Showing the results loaded so far.
-        </Alert>
-      ) : null}
-      <Button
-        onClick={emitMediaRefresh}
-        disabled={isLoading || catalog.isLoading}
-      >
+      <Button onClick={emitMediaRefresh} disabled={isLoading}>
         Refresh songs
       </Button>
-      {isExtendedSearchActive && catalog.isLoading ? (
-        <Alert severity="info">
-          Searching the full song catalog. More results may appear shortly.
-        </Alert>
-      ) : null}
       <Stack
         direction="row"
         flexWrap="wrap"
@@ -262,7 +190,6 @@ export const SongsPage = () => {
         <TextField
           select
           label="Genre"
-          slotProps={{ select: { onOpen: () => setCatalogRequested(true) } }}
           value={selectedGenre}
           onChange={(event) => setSelectedGenre(event.target.value)}
           sx={{ flex: '1 1 140px' }}
@@ -278,7 +205,6 @@ export const SongsPage = () => {
         <TextField
           select
           label="Language"
-          slotProps={{ select: { onOpen: () => setCatalogRequested(true) } }}
           value={selectedLanguage}
           onChange={(event) => setSelectedLanguage(event.target.value)}
           sx={{ flex: '1 1 140px' }}
@@ -294,7 +220,6 @@ export const SongsPage = () => {
         <TextField
           select
           label="Publisher"
-          slotProps={{ select: { onOpen: () => setCatalogRequested(true) } }}
           value={selectedPublisher}
           onChange={(event) => setSelectedPublisher(event.target.value)}
           sx={{ flex: '1 1 140px' }}
@@ -316,30 +241,34 @@ export const SongsPage = () => {
         Search playlists, artists and publishers
       </Button>
       <Stack spacing={1}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          Jump by artist initial
-        </Typography>
-        <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-          <Button
-            variant={artistLetter === 'ALL' ? 'contained' : 'outlined'}
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            First letter of
+          </Typography>
+          <ToggleButtonGroup
+            exclusive
             size="small"
-            onClick={() => setArtistLetter('ALL')}
+            value={letterField}
+            onChange={(_, value: 'artist' | 'title' | null) => {
+              if (!value) return;
+              setLetterField(value);
+              setLetter('ALL');
+            }}
+            aria-label="First letter of"
           >
-            All
-          </Button>
-          {alphabet.map((letter) => (
-            <Button
-              key={letter}
-              variant={artistLetter === letter ? 'contained' : 'outlined'}
-              size="small"
-              onClick={() => setArtistLetter(letter)}
-              sx={{ minWidth: 40, px: 0.75 }}
-            >
-              {letter}
-            </Button>
-          ))}
+            <ToggleButton value="artist">Artist</ToggleButton>
+            <ToggleButton value="title">Song title</ToggleButton>
+          </ToggleButtonGroup>
         </Stack>
+        <LetterFilter value={letter} available={letters} onChange={setLetter} />
       </Stack>
+      <Typography role="status" variant="body2" color="text.secondary">
+        {visibleSongs.length === songs.length
+          ? `${songs.length} songs`
+          : `${visibleSongs.length} of ${songs.length} songs`}
+        {isLoading ? ' · loading more…' : ''}
+        {!isLoading && !complete ? ' · the list is incomplete' : ''}
+      </Typography>
       <Box id="song-results" sx={{ scrollMarginTop: 90 }}>
         <MediaGrid>
           {isLoading && !pageSongs.length ? (
@@ -356,21 +285,14 @@ export const SongsPage = () => {
           )}
         </MediaGrid>
       </Box>
-      {!isLoading && !catalog.isLoading && !pageSongs.length ? (
-        <Typography color="text.secondary">
-          No matching songs on this page.
-        </Typography>
+      {!isLoading && !pageSongs.length ? (
+        <Typography color="text.secondary">No matching songs.</Typography>
       ) : null}
-      <Typography variant="caption" color="text.secondary">
-        {isExtendedSearchActive && !catalog.complete
-          ? 'Results and alphabetical order include the catalog loaded so far; more results may appear.'
-          : 'Music published on QDN.'}
-      </Typography>
       <MediaPagination
         page={page}
         pages={pageCount}
-        more={morePages}
-        busy={isLoading || catalog.isLoading}
+        more={false}
+        busy={false}
         onChange={changePage}
       />
     </Stack>

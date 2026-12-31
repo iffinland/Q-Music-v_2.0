@@ -1,5 +1,6 @@
 import { PublicationBadge } from '../components/common/PublicationBadge';
 import { isEarBumpIdentifier } from '../utils/mediaOrigin';
+import { searchMusic } from '../utils/musicSearch';
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   Alert,
@@ -157,17 +158,16 @@ const SongPicker = ({
 }) => {
   const [limit, setLimit] = useState(24),
     [query, setQuery] = useState('');
-  const feed = useSongsFeed(limit);
-  const visible = feed.songs.filter((song) =>
-    [song.title, song.artist, song.publisher]
-      .join(' ')
-      .toLowerCase()
-      .includes(query.toLowerCase().trim())
+  const feed = useSongsFeed(Infinity);
+  const found = useMemo(
+    () => searchMusic(feed.songs, query),
+    [feed.songs, query]
   );
+  const visible = found.slice(0, limit);
   return (
     <Stack spacing={1.5}>
       <TextField
-        label="Find songs in this list"
+        label="Find songs"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         fullWidth
@@ -220,18 +220,13 @@ const SongPicker = ({
           />
         ))}
         {!visible.length && !feed.isLoading && (
-          <Typography color="text.secondary">
-            No matching songs in the loaded list.
-          </Typography>
+          <Typography color="text.secondary">No matching songs.</Typography>
         )}
       </Box>
       {feed.isLoading && <LinearProgress />}
-      {feed.hasMore && (
-        <Button
-          disabled={feed.isLoading}
-          onClick={() => setLimit((value) => value + 100)}
-        >
-          Load more songs
+      {found.length > limit && (
+        <Button onClick={() => setLimit((value) => value + 100)}>
+          Show more songs
         </Button>
       )}
     </Stack>
@@ -246,8 +241,7 @@ const OwnedPlaylists = ({
   value: string;
   onChange: (id: string) => void;
 }) => {
-  const [limit, setLimit] = useState(24);
-  const feed = usePlaylistsFeed(limit, publisher);
+  const feed = usePlaylistsFeed(Infinity, publisher);
   return (
     <Stack spacing={1}>
       <TextField
@@ -278,14 +272,6 @@ const OwnedPlaylists = ({
         </Alert>
       )}
       {feed.isLoading && <LinearProgress />}
-      {feed.hasMore && (
-        <Button
-          onClick={() => setLimit((count) => count + 100)}
-          disabled={feed.isLoading}
-        >
-          Load more playlists
-        </Button>
-      )}
     </Stack>
   );
 };

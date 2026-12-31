@@ -17,57 +17,30 @@ import {
   RouterProvider,
   useParams,
 } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { HomePage } from '../src/pages/HomePage';
 import { SongsPage } from '../src/pages/SongsPage';
 import { PlaylistsPage } from '../src/pages/PlaylistsPage';
 import { MediaDetailOutlet } from '../src/components/common/MediaDetailOutlet';
 import { MediaCard } from '../src/components/common/MediaCard';
 import type { SongSummary } from '../src/types/media';
+import { playlistCatalog, songCatalog } from './helpers/fakeCatalog';
 
 const m = vi.hoisted(() => ({
-  songs: [] as SongSummary[],
-  playlists: [] as object[],
-  feed: vi.fn(),
-  catalog: vi.fn(),
   play: vi.fn(),
   detail: vi.fn(),
   recent: vi.fn(),
   mounts: vi.fn(),
 }));
-vi.mock('../src/hooks/useSongsFeed', () => ({
-  useSongsFeed: (limit: number) => {
-    m.feed(limit);
-    return {
-      songs: m.songs.slice(0, limit),
-      isLoading: false,
-      error: null,
-      hasMore: m.songs.length > limit,
-      retry: vi.fn(),
-    };
-  },
-}));
-vi.mock('../src/hooks/usePlaylistsFeed', () => ({
-  usePlaylistsFeed: (limit: number) => ({
-    playlists: m.playlists.slice(0, limit),
-    isLoading: false,
-    error: null,
-    hasMore: m.playlists.length > limit,
-    retry: vi.fn(),
-  }),
-}));
-vi.mock('../src/hooks/useMediaCatalog', () => ({
-  useMediaCatalog: (_: unknown, enabled: boolean) => {
-    m.catalog(enabled);
-    return {
-      items: enabled ? m.songs : [],
-      complete: true,
-      isLoading: false,
-      error: null,
-      retry: vi.fn(),
-    };
-  },
-}));
+vi.mock('../src/services/catalog', () => import('./helpers/fakeCatalog'));
 vi.mock('../src/hooks/useLibrary', () => ({
   useLibrary: () => ({ addRecentSong: m.recent }),
 }));
@@ -76,7 +49,6 @@ vi.mock('../src/hooks/useMiniPlayer', () => ({
 }));
 vi.mock('../src/services/playlists', () => ({
   fetchPlaylistDetail: m.detail,
-  fetchAllPlaylists: vi.fn(),
 }));
 vi.mock('../src/hooks/usePlaylistCounts', () => ({
   usePlaylistCounts: () => ({ counts: {}, isLoading: false }),
@@ -93,6 +65,10 @@ const song = (index: number): SongSummary => ({
   service: 'AUDIO',
   mediaType: 'SONG',
 });
+// Load the card design once, outside the time limit of a single test.
+beforeAll(async () => {
+  await import('../src/components/skins/modern/ModernMediaCard');
+}, 60_000);
 beforeEach(() => {
   getDefaultStore().set(skinAtom, 'modern');
   vi.stubGlobal(
@@ -104,15 +80,17 @@ beforeEach(() => {
     }
   );
   vi.clearAllMocks();
-  m.songs = Array.from({ length: 45 }, (_, i) => song(i));
-  m.playlists = Array.from({ length: 30 }, (_, i) => ({
-    id: `playlist-${i}`,
-    identifier: `earbump_playlist_${i}`,
-    publisher: 'Owner',
-    title: `Playlist ${i}`,
-    description: 'A playlist description',
-    songCount: null,
-  }));
+  songCatalog.set(Array.from({ length: 45 }, (_, i) => song(i)));
+  playlistCatalog.set(
+    Array.from({ length: 30 }, (_, i) => ({
+      id: `playlist-${i}`,
+      identifier: `earbump_playlist_${i}`,
+      publisher: 'Owner',
+      title: `Playlist ${i}`,
+      description: 'A playlist description',
+      songCount: null,
+    }))
+  );
 });
 afterEach(() => {
   cleanup();
@@ -120,7 +98,7 @@ afterEach(() => {
 });
 
 describe('shared cards and bounded page rendering', () => {
-  it('renders 15 songs and 15 playlists on Home without starting full-catalog or playlist-payload reads', async () => {
+  it('renders 15 songs and 15 playlists on Home without playlist-payload reads', async () => {
     render(
       <MemoryRouter>
         <HomePage />
@@ -140,10 +118,8 @@ describe('shared cards and bounded page rendering', () => {
       ).getAllByRole('article')
     ).toHaveLength(15);
     expect(m.detail).not.toHaveBeenCalled();
-    expect(m.catalog).not.toHaveBeenCalled();
-    expect(m.feed).toHaveBeenLastCalledWith(15);
   });
-  it('shows 20 songs per page, loads only the requested next batch, and reuses it on Previous', async () => {
+  it('shows 20 songs per page and starts a new search on page 1', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -153,16 +129,13 @@ describe('shared cards and bounded page rendering', () => {
     await waitFor(() =>
       expect(screen.getAllByRole('article')).toHaveLength(20)
     );
-    expect(m.catalog).toHaveBeenLastCalledWith(false);
     await user.click(screen.getByRole('button', { name: 'Go to page 2' }));
     await waitFor(() =>
       expect(screen.getAllByRole('article')).toHaveLength(20)
     );
     expect(screen.queryByRole('heading', { name: 'Song 00' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Song 20' })).toBeTruthy();
-    expect(m.feed).toHaveBeenLastCalledWith(40);
     await user.click(screen.getByRole('button', { name: 'Go to page 1' }));
-    expect(m.feed).toHaveBeenLastCalledWith(40);
     expect(screen.getByRole('heading', { name: 'Song 00' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Go to page 3' }));
     expect(screen.getAllByRole('article')).toHaveLength(5);
@@ -185,7 +158,6 @@ describe('shared cards and bounded page rendering', () => {
       expect(screen.getAllByRole('article')).toHaveLength(20)
     );
     expect(m.detail).not.toHaveBeenCalled();
-    expect(m.catalog).toHaveBeenLastCalledWith(false);
     expect(screen.getByText('Jump by playlist title')).toBeTruthy();
   });
 });

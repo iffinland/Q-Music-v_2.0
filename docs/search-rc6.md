@@ -1,5 +1,8 @@
 # Q-Music 2.0.4-rc.6 — unified music search
 
+> Superseded in 2.1.1: every page now uses one complete song and playlist list
+> (`src/services/catalog.ts`). The batches described here no longer exist.
+
 > Historical candidate notes. This work is included in the user-accepted 2.0.4
 > release. Current scope and verification: [release notes](release-2.0.4.md)
 > and [verification](verification-2.0.4.md). Candidate-state wording below

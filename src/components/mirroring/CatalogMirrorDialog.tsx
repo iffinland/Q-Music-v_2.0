@@ -158,7 +158,7 @@ export const CatalogMirrorDialog = ({
               These publishers come from the artist songs currently found.
               Artist names are metadata, not verified identities.{' '}
               {incomplete
-                ? 'The artist search is incomplete. Close this dialog and use Search more songs to find additional publishers.'
+                ? 'The artist search is incomplete. Close this dialog and wait until the song list has loaded, or refresh the artist, to find additional publishers.'
                 : 'This list reflects the indexed artist matches found on your node.'}
             </Typography>
           ) : null}

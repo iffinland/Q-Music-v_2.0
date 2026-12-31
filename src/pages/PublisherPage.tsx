@@ -1,6 +1,5 @@
 import { CatalogMirrorButton } from '../components/mirroring/CatalogMirrorButton';
 import { Alert, Button, Stack, Typography } from '@mui/material';
-import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { MediaSection } from '../components/common/MediaSection';
 import { useSongsFeed } from '../hooks/useSongsFeed';
@@ -11,10 +10,8 @@ import { useLibrary } from '../hooks/useLibrary';
 import { songQueue } from '../utils/songQueue';
 
 const PublisherCatalog = ({ name }: { name: string }) => {
-  const [songLimit, setSongLimit] = useState(20),
-    [playlistLimit, setPlaylistLimit] = useState(20);
-  const songs = useSongsFeed(songLimit, name),
-    playlists = usePlaylistsFeed(playlistLimit, name);
+  const songs = useSongsFeed(Infinity, name),
+    playlists = usePlaylistsFeed(Infinity, name);
   const player = usePlaylistPlayback();
   const { playQueue } = useMiniPlayer();
   const { addRecentSong } = useLibrary();
@@ -66,8 +63,6 @@ const PublisherCatalog = ({ name }: { name: string }) => {
         kind="song"
         items={songs.songs}
         isLoading={songs.isLoading}
-        hasMore={songs.hasMore && !songs.error}
-        onPage={(page) => setSongLimit((limit) => Math.max(limit, page * 20))}
         emptyText="No songs found for this publisher."
         onPlay={(song, visible) => {
           addRecentSong(song);
@@ -82,10 +77,6 @@ const PublisherCatalog = ({ name }: { name: string }) => {
         kind="playlist"
         items={playlists.playlists}
         isLoading={playlists.isLoading}
-        hasMore={playlists.hasMore && !playlists.error}
-        onPage={(page) =>
-          setPlaylistLimit((limit) => Math.max(limit, page * 20))
-        }
         emptyText="No playlists found for this publisher."
         loadingId={player.loadingId}
         onPlay={(playlist) => void player.play(playlist)}

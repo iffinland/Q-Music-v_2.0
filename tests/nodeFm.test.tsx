@@ -5,9 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicationBadge } from '../src/components/common/PublicationBadge';
 import { useMediaPublish } from '../src/hooks/useMediaPublish';
 import { invalidateQdnCache } from '../src/services/qdn';
-import { fetchSongByIdentifier, fetchSongsPage } from '../src/services/songs';
+import { createCatalog } from '../src/services/catalog';
+import { forgetDetails } from '../src/services/resourceDetails';
+import { fetchSongByIdentifier, mapSongResource } from '../src/services/songs';
 import { detailsFromFilename } from '../src/services/nodeFm';
-import { coverResource, publicationOrigin } from '../src/utils/mediaOrigin';
+import {
+  SONG_PREFIXES,
+  coverResource,
+  publicationOrigin,
+} from '../src/utils/mediaOrigin';
 import { EnumTheme, themeAtom } from '../src/state/global/system';
 
 const native = vi.fn();
@@ -17,7 +23,7 @@ let metadata: Record<string, unknown>;
 let documents: Record<string, unknown>;
 beforeEach(() => {
   invalidateQdnCache(() => true);
-  localStorage.removeItem('qmusic-nodefm-details-v1');
+  forgetDetails();
   resources = [];
   metadata = {};
   documents = {};
@@ -53,6 +59,14 @@ const row = (identifier: string, created: number) => ({
   metadata: null,
 });
 
+const closing: (() => void)[] = [];
+const openCatalog = () => {
+  const catalog = createCatalog('AUDIO', SONG_PREFIXES, mapSongResource);
+  closing.push(catalog.subscribe(() => {}));
+  return catalog;
+};
+afterEach(() => closing.splice(0).forEach((close) => close()));
+
 describe('songs published through NodeFM', () => {
   it('lists them with their own title and artist, without station jingles', async () => {
     const upload = `nodefm-audio-${id(1)}`;
@@ -81,29 +95,44 @@ describe('songs published through NodeFM', () => {
         audio: { identifier: submission },
       },
     };
-    const page = await fetchSongsPage({ limit: 10 });
-    expect(page.items.map((s) => [s.identifier, s.title, s.artist])).toEqual([
+    const catalog = openCatalog();
+    // The list does not wait for titles; they are filled in afterwards.
+    expect((await catalog.settled()).items).toHaveLength(4);
+    await vi.waitFor(
+      () => expect(catalog.getSnapshot().items).toHaveLength(3),
+      { timeout: 4000 }
+    );
+    expect(
+      catalog.getSnapshot().items.map((s) => [s.identifier, s.title, s.artist])
+    ).toEqual([
       [upload, 'Ocean', 'Oxygene'],
       [submission, 'My Song', 'Listener'],
       [unreadable, 'NodeFM song', 'Station'],
     ]);
   });
-  it('remembers titles and reads them again only after a failure', async () => {
+  it('remembers titles, and asks for a failed one again only later', async () => {
     const known = `nodefm-audio-${id(5)}`;
     const failing = `nodefm-audio-${id(6)}`;
     resources = [row(known, 2), row(failing, 1)];
     metadata = { [known]: { title: 'Known' } };
-    await fetchSongsPage({ limit: 5 });
+    const reads = () =>
+      native.mock.calls
+        .filter(([p]) => p.action === 'GET_QDN_RESOURCE_METADATA')
+        .map(([p]) => p.identifier);
+    await openCatalog().settled();
+    await vi.waitFor(() => expect(new Set(reads()).size).toBe(2));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     invalidateQdnCache(() => true);
     native.mockClear();
     metadata = { [failing]: { title: 'Found later' } };
-    const page = await fetchSongsPage({ limit: 5 });
-    expect(page.items.map((s) => s.title)).toEqual(['Known', 'Found later']);
-    expect(
-      native.mock.calls
-        .filter(([p]) => p.action === 'GET_QDN_RESOURCE_METADATA')
-        .map(([p]) => p.identifier)
-    ).toEqual([failing]);
+    const { items } = await openCatalog().settled();
+    expect(items[0].title).toBe('Known');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reads()).toEqual([]);
+    // Opening the song itself asks at once.
+    expect((await fetchSongByIdentifier('Station', failing))?.title).toBe(
+      'Found later'
+    );
   });
   it('shows the same details on the song page', async () => {
     const identifier = `nodefm-audio-${id(7)}`;

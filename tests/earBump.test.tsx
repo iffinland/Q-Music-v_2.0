@@ -1,17 +1,15 @@
-import { useSongsFeed } from '../src/hooks/useSongsFeed';
 import { ArtworkThumb } from '../src/components/common/ArtworkThumb';
 import React from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  fetchAllSongs,
-  fetchSongsPage,
   fetchSongByIdentifier,
+  mapSongResource,
   resolveSongStreamUrl,
 } from '../src/services/songs';
 import {
   fetchPlaylistDetail,
-  fetchPlaylistsPage,
+  mapPlaylistSummary,
   resolvePlaylistSongCount,
 } from '../src/services/playlists';
 import { invalidateQdnCache } from '../src/services/qdn';
@@ -24,7 +22,7 @@ import {
 } from '../src/utils/mediaOrigin';
 import { SectionCard } from '../src/components/common/SectionCard';
 import { songQueue } from '../src/utils/songQueue';
-import { readMediaPrefixesPage } from '../src/services/mediaPages';
+import { createCatalog } from '../src/services/catalog';
 import { useMediaPublish } from '../src/hooks/useMediaPublish';
 import { renderHook } from '@testing-library/react';
 
@@ -48,6 +46,17 @@ const row = (
     description: `title=${suffix};author=Original artist`,
   },
 });
+const loadSongs = async () =>
+  (await createCatalog('AUDIO', SONG_PREFIXES, mapSongResource).settled())
+    .items;
+const loadPlaylists = async () =>
+  (
+    await createCatalog(
+      'PLAYLIST',
+      PLAYLIST_PREFIXES,
+      mapPlaylistSummary
+    ).settled()
+  ).items;
 beforeEach(() => {
   invalidateQdnCache(() => true);
   resources = [];
@@ -77,153 +86,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe('merged Q-Music and Ear-Bump catalogs', () => {
-  it('pages both indexes in global newest order without skipping buffered rows or repeating pages', async () => {
-    resources = [
-      row(SONG_PREFIXES[0], 'q-new', 100),
-      row(SONG_PREFIXES[0], 'q-second', 90),
-      row(SONG_PREFIXES[0], 'q-old', 10),
-      row(SONG_PREFIXES[1], 'e-new', 95),
-      row(SONG_PREFIXES[1], 'e-middle', 80),
-      row(SONG_PREFIXES[1], 'e-old', 5),
-    ];
-    const pages = [];
-    let cursor;
-    let offset = 0;
-    for (let i = 0; i < 5; i++) {
-      const page = await fetchSongsPage({
-        limit: 2,
-        before: 101,
-        cursor,
-        offset,
-      });
-      pages.push(...page.items);
-      if (!page.hasMore) break;
-      cursor = page.nextCursor;
-      offset = page.nextOffset;
-    }
-    expect(pages.map((s) => s.title)).toEqual([
-      'q-new',
-      'e-new',
-      'q-second',
-      'e-middle',
-      'q-old',
-      'e-old',
-    ]);
-    expect(new Set(pages.map((s) => s.id)).size).toBe(6);
-    expect(
-      native.mock.calls.every(
-        ([p]) => p.prefix === true && p.includeStatus === false && p.limit <= 2
-      )
-    ).toBe(true);
-    expect(
-      native.mock.calls.every(([p]) => p.action === 'SEARCH_QDN_RESOURCES')
-    ).toBe(true);
-  });
-  it('continues the real merged feed on Load more and resets source buffers when publisher changes', async () => {
-    resources = [
-      row(SONG_PREFIXES[0], 'A-q', 30, 'A'),
-      row(SONG_PREFIXES[1], 'A-e', 20, 'A'),
-      row(SONG_PREFIXES[1], 'B-e', 25, 'B'),
-      row(SONG_PREFIXES[0], 'B-q', 10, 'B'),
-    ];
-    const { result, rerender } = renderHook(
-      ({ limit, publisher }) => useSongsFeed(limit, publisher),
-      { initialProps: { limit: 1, publisher: 'A' } }
-    );
-    await waitFor(() =>
-      expect(result.current.songs.map((s) => s.title)).toEqual(['A-q'])
-    );
-    rerender({ limit: 2, publisher: 'A' });
-    await waitFor(() =>
-      expect(result.current.songs.map((s) => s.title)).toEqual(['A-q', 'A-e'])
-    );
-    rerender({ limit: 1, publisher: 'B' });
-    await waitFor(() =>
-      expect(result.current.songs.map((s) => s.title)).toEqual(['B-e'])
-    );
-    expect(result.current.error).toBeNull();
-    expect(result.current.songs.every((s) => s.publisher === 'B')).toBe(true);
-  });
-  it('does not stop when one source is empty, and keeps publisher and snapshot filters on every source', async () => {
-    resources = [
-      row(SONG_PREFIXES[1], 'first', 20, 'Owner'),
-      row(SONG_PREFIXES[1], 'second', 10, 'Owner'),
-      row(SONG_PREFIXES[1], 'other', 15, 'Other'),
-      row(SONG_PREFIXES[0], 'future', 50, 'Owner'),
-    ];
-    const songs = await fetchAllSongs({ publisher: 'Owner', before: 30 });
-    expect(songs.map((s) => s.title)).toEqual(['first', 'second']);
-    expect(
-      native.mock.calls.every(
-        ([p]) =>
-          p.name === 'Owner' && p.exactMatchNames === true && p.before === 30
-      )
-    ).toBe(true);
-  });
-  it('advances raw source offsets through hidden rows and retains equal IDs under different publishers', async () => {
-    resources = [
-      {
-        ...row(SONG_PREFIXES[1], 'deleted', 30),
-        metadata: { title: 'deleted' },
-      },
-      row(SONG_PREFIXES[1], 'same', 20, 'A'),
-      row(SONG_PREFIXES[1], 'same', 10, 'B'),
-    ];
-    const first = await fetchSongsPage({ limit: 1 });
-    const second = await fetchSongsPage({
-      limit: 1,
-      cursor: first.nextCursor,
-      offset: first.nextOffset,
-    });
-    expect(first.items[0].publisher).toBe('A');
-    expect(second.items[0].publisher).toBe('B');
-    expect(first.items[0].id).not.toBe(second.items[0].id);
-    expect(
-      native.mock.calls
-        .filter(([p]) => p.identifier === SONG_PREFIXES[1])
-        .map(([p]) => p.offset)
-    ).toEqual([0, 1, 2]);
-  });
-  it('leaves the input cursor unchanged on failure, so Retry cannot skip a source', async () => {
-    resources = [
-      row(SONG_PREFIXES[0], 'q', 30),
-      row(SONG_PREFIXES[1], 'e', 20),
-      row(SONG_PREFIXES[1], 'later', 10),
-    ];
-    const first = await fetchSongsPage({ limit: 1 });
-    const saved = JSON.stringify(first.nextCursor);
-    native.mockRejectedValueOnce(new Error('Offline'));
-    await expect(
-      fetchSongsPage({ limit: 1, cursor: first.nextCursor })
-    ).rejects.toThrow('Offline');
-    expect(JSON.stringify(first.nextCursor)).toBe(saved);
-    expect(
-      (await fetchSongsPage({ limit: 1, cursor: first.nextCursor })).items[0]
-        .title
-    ).toBe('e');
-  });
-  it('aborts queued catalog preparation without calling the bridge', async () => {
-    const controller = new AbortController();
-    controller.abort();
-    await expect(
-      fetchSongsPage({ signal: controller.signal })
-    ).rejects.toMatchObject({ name: 'AbortError' });
-    expect(native).not.toHaveBeenCalled();
-  });
-  it('rejects unrelated namespaces, wrong publisher/service, and bare prefixes even if a node returns them', async () => {
-    native.mockResolvedValue([
-      row('other_song_', 'x', 50),
-      row(SONG_PREFIXES[1], 'x', 40, 'Wrong'),
-      { ...row(SONG_PREFIXES[1], 'y', 30), service: 'VIDEO' },
-      row(SONG_PREFIXES[1], '', 20),
-      row(SONG_PREFIXES[1], 'good', 10),
-    ]);
-    const page = await fetchSongsPage({ publisher: 'Artist', limit: 20 });
-    expect(page.items.map((s) => s.title)).toEqual(['good']);
-  });
 });
 
 describe('Ear-Bump resource compatibility', () => {
@@ -278,8 +140,8 @@ describe('Ear-Bump resource compatibility', () => {
           }
         : base(p)
     );
-    const list = await fetchPlaylistsPage();
-    expect(list.items[0].songCount).toBeNull();
+    const list = await loadPlaylists();
+    expect(list[0].songCount).toBeNull();
     expect(
       native.mock.calls.every(([p]) => p.action === 'SEARCH_QDN_RESOURCES')
     ).toBe(true);
@@ -309,7 +171,7 @@ describe('Ear-Bump resource compatibility', () => {
     resources = [
       { ...row(SONG_PREFIXES[1], 'old_song_abcdefgh', 1), metadata: {} },
     ];
-    expect((await fetchSongsPage()).items[0].title).toBe('old song');
+    expect((await loadSongs())[0].title).toBe('old song');
   });
   it.each([
     'https://external/image.png',
@@ -395,13 +257,6 @@ describe('Ear-Bump resource compatibility', () => {
     ).rejects.toThrow('Ear-Bump');
     expect(native).not.toHaveBeenCalled();
   });
-  it('requires source cursors rather than applying one offset to both indexes', async () => {
-    await expect(
-      readMediaPrefixesPage('AUDIO', SONG_PREFIXES, () => ({ id: 'x' }), {
-        offset: 10,
-      })
-    ).rejects.toThrow('source cursor');
-  });
 });
 
 describe('searchable index tags', () => {
@@ -415,29 +270,14 @@ describe('searchable index tags', () => {
       },
       { ...list, metadata: { ...list.metadata, tags: ['collection'] } },
     ];
-    const songs = await fetchSongsPage();
-    const playlists = await fetchPlaylistsPage();
-    expect(songs.items[0].tags).toEqual(['acoustic']);
-    expect(playlists.items[0].tags).toEqual(['collection']);
+    const songs = await loadSongs();
+    const playlists = await loadPlaylists();
+    expect(songs[0].tags).toEqual(['acoustic']);
+    expect(playlists[0].tags).toEqual(['collection']);
     expect(
       native.mock.calls.every(
         ([request]) => request.action === 'SEARCH_QDN_RESOURCES'
       )
     ).toBe(true);
-  });
-});
-
-describe('oldest music index probe', () => {
-  it('merges both sources oldest-first without changing the default latest-first order', async () => {
-    resources = [
-      row(SONG_PREFIXES[0], 'new', 30),
-      row(SONG_PREFIXES[1], 'ear-old', 10),
-      row(SONG_PREFIXES[0], 'q-old', 20),
-    ];
-    const latest = await fetchSongsPage({ limit: 1 });
-    expect(latest.items[0].created).toBe(30);
-    const oldest = await fetchSongsPage({ limit: 1, reverse: false });
-    expect(oldest.items[0].created).toBe(10);
-    expect(native.mock.calls.some(([p]) => p.reverse === false)).toBe(true);
   });
 });

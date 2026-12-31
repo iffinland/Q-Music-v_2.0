@@ -14,7 +14,6 @@ export const DiscoverPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const oldest = useRef<number | undefined>(undefined);
   const pending = useRef<AbortController | null>(null);
   const { playQueue } = useMiniPlayer();
   const { addRecentSong } = useLibrary();
@@ -36,11 +35,9 @@ export const DiscoverPage = () => {
     try {
       const result = await discoverMix({
         signal: controller.signal,
-        oldest: oldest.current,
         exclude: items.map((item) => item.id),
       });
       if (pending.current !== controller) return;
-      oldest.current = result.oldest;
       if (result.items.length) {
         setItems(result.items);
         if (result.partial)
@@ -50,8 +47,8 @@ export const DiscoverPage = () => {
       } else {
         setNotice(
           items.length
-            ? 'No different songs found in this batch. Your current mix is still available; try again for another selection.'
-            : 'No songs found in this batch. Try again, or check your node connection.'
+            ? 'No different songs found. Your current mix is still available.'
+            : 'No songs found. Try again, or check your node connection.'
         );
       }
     } catch (failure) {
@@ -80,9 +77,8 @@ export const DiscoverPage = () => {
           your node’s music index, including older releases.
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Each mix checks a few small batches at random points in time. It is a
-          sample, not a complete catalogue or an equal chance for every song.
-          Find a mix first, then press Play when you are ready.
+          Every song has the same chance to be picked. Find a mix first, then
+          press Play when you are ready.
         </Typography>
       </Stack>
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>

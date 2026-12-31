@@ -18,10 +18,8 @@ import { useMiniPlayer } from '../hooks/useMiniPlayer';
 import { useLibrary } from '../hooks/useLibrary';
 import { usePlaylistPlayback } from '../hooks/usePlaylistPlayback';
 import {
-  buildSongSearchText,
-  buildPlaylistSearchText,
-  matchesMusicText,
   searchCreators,
+  searchMusic,
   type CreatorResult,
 } from '../utils/musicSearch';
 import { songQueue } from '../utils/songQueue';
@@ -70,14 +68,13 @@ const CreatorResults = ({
           <CreatorLink kind={kind} name={item.name} />
           <Typography variant="caption" color="text.secondary" display="block">
             {item.songs} songs
-            {kind === 'publisher' ? ` · ${item.playlists} playlists` : ''} in
-            the checked index
+            {kind === 'publisher' ? ` · ${item.playlists} playlists` : ''}
           </Typography>
         </Box>
       ))}
       {!visible.length ? (
         <Typography variant="body2" color="text.secondary">
-          No matching names in the checked index.
+          No matching names.
         </Typography>
       ) : null}
       {!compact && pages > 1 ? (
@@ -108,17 +105,11 @@ const SearchResults = ({
   const { addRecentSong } = useLibrary();
   const player = usePlaylistPlayback();
   const songs = useMemo(
-    () =>
-      index.songs.filter((song) =>
-        matchesMusicText(buildSongSearchText(song), query)
-      ),
+    () => searchMusic(index.songs, query, 'relevance'),
     [index.songs, query]
   );
   const playlists = useMemo(
-    () =>
-      index.playlists.filter((playlist) =>
-        matchesMusicText(buildPlaylistSearchText(playlist), query)
-      ),
+    () => searchMusic(index.playlists, query, 'relevance'),
     [index.playlists, query]
   );
   const artists = useMemo(
@@ -157,13 +148,10 @@ const SearchResults = ({
         ))}
       </Tabs>
       <Typography role="status" variant="body2" color="text.secondary">
-        Checked {index.songs.length} indexed songs and {index.playlists.length}{' '}
-        playlists.{' '}
-        {index.isLoading
-          ? 'Checking a small batch… Results are incomplete.'
-          : index.hasMore
-            ? 'Results are incomplete. Search more to check another batch.'
-            : 'Index search complete.'}
+        {index.isLoading ? 'Loading the music list… ' : ''}
+        Searched {index.songs.length} songs and {index.playlists.length}{' '}
+        playlists.
+        {!index.isLoading && !index.complete ? ' Results are incomplete.' : ''}
       </Typography>
       {index.errors.map((error) => (
         <Alert key={error} severity="warning">
@@ -178,8 +166,8 @@ const SearchResults = ({
             title="Songs"
             kind="song"
             items={all ? songs.slice(0, 5) : songs}
-            isLoading={index.isLoading && !index.songs.length}
-            emptyText="No matching songs in the checked index yet."
+            isLoading={index.isLoading && !songs.length}
+            emptyText="No matching songs."
             onPlay={(song, visible) => {
               addRecentSong(song);
               playQueue(
@@ -202,8 +190,8 @@ const SearchResults = ({
             title="Playlists"
             kind="playlist"
             items={all ? playlists.slice(0, 5) : playlists}
-            isLoading={index.isLoading && !index.playlists.length}
-            emptyText="No matching playlists in the checked index yet."
+            isLoading={index.isLoading && !playlists.length}
+            emptyText="No matching playlists."
             loadingId={player.loadingId}
             onPlay={(playlist) => void player.play(playlist)}
           />
@@ -246,20 +234,13 @@ const SearchResults = ({
           ) : null}
         </Stack>
       ) : null}
-      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        {index.hasMore ? (
-          <Button
-            variant="contained"
-            disabled={index.isLoading}
-            onClick={index.loadMore}
-          >
-            {index.errors.length ? 'Search more / retry' : 'Search more music'}
-          </Button>
-        ) : null}
-        <Button disabled={index.isLoading} onClick={index.refresh}>
-          Refresh search
-        </Button>
-      </Stack>
+      <Button
+        disabled={index.isLoading}
+        onClick={index.refresh}
+        sx={{ alignSelf: 'flex-start' }}
+      >
+        {index.errors.length ? 'Retry' : 'Refresh search'}
+      </Button>
     </Stack>
   );
 };
@@ -276,8 +257,9 @@ export const SearchPage = () => {
           Search music
         </Typography>
         <Typography color="text.secondary">
-          Search titles, descriptions, available tags and other indexed details.
-          Artist and publisher results match names.
+          Search all songs and playlists by title, artist, album, genre, tag,
+          publisher or source (Q-Music, Ear-Bump, NodeFM). Capital letters and
+          accents do not matter, and part of a name is enough.
         </Typography>
       </Stack>
       <MusicSearchForm key={query} initialQuery={query} />

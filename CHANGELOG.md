@@ -1,6 +1,24 @@
 # Changelog
 
-## 2.1.0 — unreleased
+## 2.1.1 — unreleased
+
+- Search covers every song and playlist known to the node. It used to check only
+  the newest 50 of each, so most songs were not found.
+- Search ignores capital letters, accents and punctuation, finds Cyrillic names
+  by their Latin spelling, finds songs by source app (nodefm, ear-bump, q-music)
+  and lists the best title and artist matches first.
+- Show the real title and artist of about 1300 songs and playlists that nodes
+  list without them. They used to appear under the publisher's name. Known
+  details ship with the app; missing ones are read in the background.
+- Show 80 small playlists that were hidden as if they had been removed.
+- Browse: letter buttons by artist or song title, with 0–9 and Other, disabled
+  when empty, and the number of matching songs.
+- Song pickers for playlists search the whole song list. Discover Mix picks
+  evenly from it.
+- Faster: all pages share one song list instead of loading their own, song
+  details open from it at once, and missing covers are not requested repeatedly.
+
+## 2.1.0 — 2026-12-31
 
 - Accounts with several Qortal names: choose the active name from the account
   button. The choice is remembered per wallet on this device. Without a choice,

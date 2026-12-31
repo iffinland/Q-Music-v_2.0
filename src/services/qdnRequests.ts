@@ -1,4 +1,4 @@
-export type ReadPriority = 'playback' | 'normal' | 'background';
+export type ReadPriority = 'playback' | 'normal' | 'background' | 'idle';
 export interface ReadOptions {
   signal?: AbortSignal;
   priority?: ReadPriority;
@@ -57,6 +57,8 @@ export class ReadQueue {
   private active = 0;
   private backgroundActive = 0;
   private nonPlaybackActive = 0;
+  // Slow reads that nobody waits for never hold a slot that a view could use.
+  private idleActive = 0;
   private pending: {
     priority: ReadPriority;
     start: () => void;
@@ -71,15 +73,19 @@ export class ReadQueue {
         signal: options.signal,
         start: () => {
           options.signal?.removeEventListener('abort', cancel);
-          this.active++;
-          if (priority !== 'playback') this.nonPlaybackActive++;
+          if (priority === 'idle') this.idleActive++;
+          else this.active++;
+          if (priority === 'normal' || priority === 'background')
+            this.nonPlaybackActive++;
           if (priority === 'background') this.backgroundActive++;
           Promise.resolve()
             .then(task)
             .then(resolve, reject)
             .finally(() => {
-              this.active--;
-              if (priority !== 'playback') this.nonPlaybackActive--;
+              if (priority === 'idle') this.idleActive--;
+              else this.active--;
+              if (priority === 'normal' || priority === 'background')
+                this.nonPlaybackActive--;
               if (priority === 'background') this.backgroundActive--;
               this.drain();
             });
@@ -103,15 +109,26 @@ export class ReadQueue {
   }
 
   private drain() {
-    const rank = { playback: 0, normal: 1, background: 2 };
+    const rank = { playback: 0, normal: 1, background: 2, idle: 3 };
     this.pending.sort((a, b) => rank[a.priority] - rank[b.priority]);
     while (this.active < 4) {
       const index = this.pending.findIndex(
         (item) =>
           item.priority === 'playback' ||
-          (this.nonPlaybackActive < 3 &&
+          (item.priority !== 'idle' &&
+            this.nonPlaybackActive < 3 &&
             (item.priority !== 'background' || this.backgroundActive < 2))
       );
+      if (index < 0) break;
+      const [entry] = this.pending.splice(index, 1);
+      entry.start();
+    }
+    this.drainIdle();
+  }
+
+  private drainIdle() {
+    while (this.idleActive < 2) {
+      const index = this.pending.findIndex((item) => item.priority === 'idle');
       if (index < 0) return;
       const [entry] = this.pending.splice(index, 1);
       entry.start();

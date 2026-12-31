@@ -1,33 +1,31 @@
 import React from 'react';
-import {
-  act,
-  cleanup,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { SearchPage } from '../src/pages/SearchPage';
-import { useSearchIndex } from '../src/hooks/useSearchIndex';
+import { playlistCatalog, songCatalog } from './helpers/fakeCatalog';
 import {
   buildSongSearchText,
+  letterGroup,
   matchesMusicText,
   indexTags,
   searchCreators,
+  searchMusic,
 } from '../src/utils/musicSearch';
 import type { SongSummary, PlaylistSummary } from '../src/types/media';
 const m = vi.hoisted(() => ({
-  songs: vi.fn(),
-  playlists: vi.fn(),
   play: vi.fn(),
 }));
-vi.mock('../src/services/songs', () => ({ fetchSongsPage: m.songs }));
-vi.mock('../src/services/playlists', () => ({
-  fetchPlaylistsPage: m.playlists,
-}));
+vi.mock('../src/services/catalog', () => import('./helpers/fakeCatalog'));
 vi.mock('../src/hooks/useMiniPlayer', () => ({
   useMiniPlayer: () => ({ playQueue: m.play }),
 }));
@@ -56,23 +54,20 @@ const playlist: PlaylistSummary = {
   publisher: 'Alice',
   songCount: null,
 };
-const page = <T,>(items: T[], offset = items.length, hasMore = false) => ({
-  items,
-  nextOffset: offset,
-  nextCursor: { source: { offset, hasMore, buffer: [] } },
-  hasMore,
-});
+// Load the card design once, outside the time limit of a single test.
+beforeAll(async () => {
+  await import('../src/components/skins/modern/ModernMediaCard');
+}, 60_000);
 beforeEach(() => {
   vi.clearAllMocks();
-  m.songs.mockReset().mockResolvedValue(page([song('Alice song')], 50, true));
-  m.playlists.mockReset().mockResolvedValue(page([playlist]));
+  songCatalog.set([song('Alice song')]);
+  playlistCatalog.set([playlist]);
 });
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
 });
-describe('incremental music search', () => {
-  it('matches all words across deep indexed details, preserves accents and sanitizes tags', () => {
+describe('music search', () => {
+  it('matches all words across deep indexed details, ignores accents and sanitizes tags', () => {
     const item = {
       ...song('Beyoncé'),
       tags: ['night'],
@@ -84,7 +79,7 @@ describe('incremental music search', () => {
     expect(matchesMusicText(buildSongSearchText(item), 'Beyonce\u0301')).toBe(
       true
     );
-    expect(matchesMusicText(buildSongSearchText(item), 'Beyonce')).toBe(false);
+    expect(matchesMusicText(buildSongSearchText(item), 'beyonce')).toBe(true);
     expect(indexTags([' tag ', 7, '', null])).toEqual(['tag']);
     expect(indexTags('wrong')).toBeUndefined();
     expect(searchCreators([item], [playlist], 'recording', 'artist')).toEqual(
@@ -102,7 +97,55 @@ describe('incremental music search', () => {
       searchCreators([item], [playlist], 'alice', 'publisher')[0]
     ).toMatchObject({ songs: 1, playlists: 1 });
   });
-  it('requests nothing for an empty search or typing, then reuses the index across tabs and submitted queries', async () => {
+  it('needs neither capital letters, accents, punctuation nor whole names', () => {
+    const finds = (text: string, query: string) =>
+      expect(matchesMusicText(text, query), `${query} in ${text}`).toBe(true);
+    finds('AC/DC Thunderstruck', 'acdc');
+    finds('AC/DC Thunderstruck', 'ac dc THUNDER');
+    finds("Don't Stop", 'dont stop');
+    finds('Don’t Stop', "don't");
+    finds('Sigur Rós', 'ros');
+    finds('Юлия Савичева', 'савич');
+    finds('Юлия Савичева', 'Savicheva');
+    expect(matchesMusicText('Alice', 'Bob')).toBe(false);
+  });
+  it('finds publications by source app, but not every song by the word song', () => {
+    const items = [
+      { ...song('One'), identifier: 'nodefm-audio-1' },
+      { ...song('Two'), identifier: 'earbump_song_2' },
+      song('Three'),
+    ];
+    const found = (query: string) =>
+      searchMusic(items, query).map((item) => item.title);
+    expect(found('NodeFM')).toEqual(['One']);
+    expect(found('node fm')).toEqual(['One']);
+    expect(found('ear-bump')).toEqual(['Two']);
+    expect(found('Q-Music')).toEqual(['Three']);
+    expect(found('nodefm one')).toEqual(['One']);
+    expect(found('song')).toEqual([]);
+    expect(found('enjoymusic_song_Three')).toEqual(['Three']);
+    expect(found('!!!')).toEqual([]);
+    expect(found('')).toHaveLength(3);
+  });
+  it('lists the best title and artist matches first and otherwise keeps the order', () => {
+    const items = [
+      { ...song('Other'), notes: 'moon' },
+      song('Blue Moon'),
+      song('Moonlight'),
+      song('Moon'),
+      song('Fly', 'Moon'),
+    ];
+    expect(
+      searchMusic(items, 'moon', 'relevance').map((item) => item.title)
+    ).toEqual(['Moon', 'Fly', 'Moonlight', 'Blue Moon', 'Other']);
+    expect(searchMusic(items, 'moon')[0].title).toBe('Other');
+  });
+  it('sorts names of any spelling under a letter', () => {
+    expect(
+      ['Élan', '"Heroes"', '50 Cent', 'Света', '', 'õhtu'].map(letterGroup)
+    ).toEqual(['E', 'H', '0–9', 'Other', 'Other', 'O']);
+  });
+  it('loads nothing before a search, then finds every category in one list', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/search']}>
@@ -111,49 +154,33 @@ describe('incremental music search', () => {
     );
     await user.type(
       screen.getByRole('textbox', { name: 'Search all music' }),
-      'Alice'
+      'alice'
     );
-    expect(m.songs).not.toHaveBeenCalled();
-    expect(m.playlists).not.toHaveBeenCalled();
+    expect(songCatalog.subscribe).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Search music' }));
     await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toContain(
-        'Checked 1 indexed songs and 1 playlists'
+      expect(screen.getByRole('status').textContent).toBe(
+        'Searched 1 songs and 1 playlists.'
       )
     );
-    expect(m.songs).toHaveBeenCalledOnce();
-    expect(m.playlists).toHaveBeenCalledOnce();
     await user.click(screen.getByRole('tab', { name: 'Artists (1)' }));
     expect(
       screen.getByRole('link', { name: 'Artist: Alice' }).getAttribute('href')
     ).toBe('/artists/Alice');
     const input = screen.getByRole('textbox', { name: 'Search all music' });
     await user.clear(input);
-    await user.type(input, 'collection');
+    await user.type(input, 'COLLECTION');
     await user.click(screen.getByRole('button', { name: 'Search music' }));
     await waitFor(() =>
       expect(screen.getByRole('tab', { name: 'Playlists (1)' })).toBeTruthy()
     );
-    expect(m.songs).toHaveBeenCalledOnce();
-    expect(m.playlists).toHaveBeenCalledOnce();
-    m.songs.mockResolvedValueOnce(page([song('another')], 51));
-    await user.click(screen.getByRole('button', { name: 'Search more music' }));
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toContain(
-        'Index search complete'
-      )
-    );
-    expect(m.songs.mock.calls[1][0]).toMatchObject({ offset: 50, limit: 50 });
-    expect(m.playlists).toHaveBeenCalledOnce();
   });
   it('plays the selected matching result with the displayed result order', async () => {
-    m.songs.mockResolvedValueOnce(
-      page([
-        song('Alice first'),
-        song('unrelated', 'Other'),
-        song('Alice second'),
-      ])
-    );
+    songCatalog.set([
+      song('Alice first'),
+      song('unrelated', 'Other'),
+      song('Alice second'),
+    ]);
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/search?q=second&type=songs']}>
@@ -172,62 +199,18 @@ describe('incremental music search', () => {
     ).toEqual(['enjoymusic_song_Alice second']);
     expect(selected).toBe(0);
   });
-  it('preserves successful source results and resumes independent cursors after a failure', async () => {
-    m.songs.mockRejectedValueOnce(new Error('Offline'));
-    const { result } = renderHook(() => useSearchIndex());
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.errors[0]).toContain('Offline');
-    expect(result.current.playlists).toHaveLength(1);
-    act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.songs).toHaveLength(1));
-    expect(m.songs.mock.calls[1][0].offset).toBe(0);
-    expect(m.playlists).toHaveBeenCalledOnce();
-    expect(m.songs.mock.calls[1][0].before).toBe(
-      m.songs.mock.calls[0][0].before
+  it('keeps found results when one list failed, and can retry', async () => {
+    songCatalog.set([], { error: 'Offline', complete: false });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/search?q=alice']}>
+        <SearchPage />
+      </MemoryRouter>
     );
-    act(() => result.current.refresh());
-    await waitFor(() => expect(m.playlists).toHaveBeenCalledTimes(2));
-    expect(m.songs.mock.calls[2][0].offset).toBe(0);
-  });
-  it('shows a successful source while another waits, then exposes a deadline and permits retry', async () => {
-    vi.useFakeTimers();
-    m.songs.mockImplementationOnce(
-      ({ signal }) =>
-        new Promise((_, reject) =>
-          signal.addEventListener('abort', () =>
-            reject(new DOMException('Cancelled', 'AbortError'))
-          )
-        )
-    );
-    const { result } = renderHook(() => useSearchIndex());
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1);
-    });
-    expect(result.current.playlists).toHaveLength(1);
-    expect(result.current.isLoading).toBe(true);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_000);
-    });
-    expect(result.current.isLoading).toBe(false);
-    expect(result.current.errors[0]).toContain('taking too long');
-    expect(result.current.hasMore).toBe(true);
-    expect(m.songs).toHaveBeenCalledOnce();
-  });
-  it('aborts on unmount and ignores a late response', async () => {
-    let finish!: (value: ReturnType<typeof page<SongSummary>>) => void;
-    m.songs.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        })
-    );
-    const { result, unmount } = renderHook(() => useSearchIndex());
-    const signal = m.songs.mock.calls[0][0].signal;
-    unmount();
-    expect(signal.aborted).toBe(true);
-    await act(async () => {
-      finish(page([song('late')]));
-    });
-    expect(result.current.songs).toEqual([]);
+    expect(screen.getByText(/Offline/)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Playlists (1)' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('incomplete');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(songCatalog.reload).toHaveBeenCalledOnce();
   });
 });

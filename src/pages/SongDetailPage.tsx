@@ -56,7 +56,7 @@ export const SongDetailPage = () => {
   const decodedPublisher = publisher ? publisher : undefined;
   const decodedIdentifier = identifier ? identifier : undefined;
   const { song, isLoading, error, retry, metadataError, isMetadataLoading } =
-    useSongDetail(decodedPublisher, decodedIdentifier);
+    useSongDetail(decodedPublisher, decodedIdentifier, true);
   const {
     url: publishedArtwork,
     isLoading: artworkLoading,

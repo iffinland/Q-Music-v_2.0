@@ -1,4 +1,6 @@
 export interface QdnSearchResource {
+  service?: string;
+  latestSignature?: string;
   identifier?: string;
   name?: string;
   created?: number;

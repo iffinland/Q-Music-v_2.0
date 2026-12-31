@@ -13,10 +13,9 @@ import {
 } from '../src/state/player';
 import { AppShell } from '../src/components/shell/AppShell';
 import { HomePage } from '../src/pages/HomePage';
+import { songCatalog } from './helpers/fakeCatalog';
 
 const m = vi.hoisted(() => ({
-  songs: vi.fn(),
-  playlists: vi.fn(),
   resolve: vi.fn(),
 }));
 vi.mock('../src/qortal', () => ({
@@ -43,12 +42,11 @@ vi.mock('../src/components/shell/LibrarySync', () => ({
 vi.mock('../src/components/common/ArtworkThumb', () => ({
   ArtworkThumb: () => null,
 }));
+vi.mock('../src/services/catalog', () => import('./helpers/fakeCatalog'));
 vi.mock('../src/services/songs', () => ({
-  fetchSongsPage: m.songs,
   resolveSongStreamUrl: m.resolve,
 }));
 vi.mock('../src/services/playlists', () => ({
-  fetchPlaylistsPage: m.playlists,
   fetchPlaylistDetail: vi.fn(),
 }));
 class TestAudio extends EventTarget {
@@ -84,12 +82,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.removeItem('qmusic-skin');
   elements.length = 0;
-  m.songs.mockResolvedValue({
-    items: [{ ...track, mediaType: 'SONG' }],
-    nextOffset: 1,
-    hasMore: false,
-  });
-  m.playlists.mockResolvedValue({ items: [], nextOffset: 0, hasMore: false });
+  songCatalog.set([{ ...track, mediaType: 'SONG' } as never]);
   m.resolve.mockResolvedValue('https://node/audio');
   vi.stubGlobal(
     'Audio',
@@ -160,8 +153,6 @@ describe('built-in skin preference', () => {
       elements[0].currentTime = 42;
       elements[0].dispatchEvent(new Event('timeupdate'));
     });
-    expect(m.songs).toHaveBeenCalledOnce();
-    expect(m.playlists).toHaveBeenCalledOnce();
     await user.click(screen.getByRole('button', { name: 'Appearance' }));
     await user.click(
       screen.getByRole('radio', { name: 'Modern', exact: true })
@@ -183,8 +174,6 @@ describe('built-in skin preference', () => {
     expect(store.get(currentTimeAtom)).toBe(42);
     expect(store.get(isPlayingAtom)).toBe(true);
     expect(store.get(themeAtom)).toBe(originalTheme);
-    expect(m.songs).toHaveBeenCalledOnce();
-    expect(m.playlists).toHaveBeenCalledOnce();
     await user.click(screen.getByRole('button', { name: 'Appearance' }));
     await user.click(
       screen.getByRole('radio', { name: 'Classic', exact: true })
@@ -194,7 +183,6 @@ describe('built-in skin preference', () => {
       name: 'Library activity at a glance',
     });
     expect(elements).toHaveLength(1);
-    expect(m.songs).toHaveBeenCalledOnce();
     expect(
       screen.queryByRole('button', { name: 'Collapse navigation' })
     ).toBeNull();

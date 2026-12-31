@@ -1,5 +1,4 @@
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MediaSection } from '../components/common/MediaSection';
 import { useLibrary } from '../hooks/useLibrary';
@@ -45,10 +44,8 @@ const OwnerAction = ({
   );
 
 const OwnedMusic = ({ publisher }: { publisher: string }) => {
-  const [songLimit, setSongLimit] = useState(20);
-  const [playlistLimit, setPlaylistLimit] = useState(20);
-  const songFeed = useSongsFeed(songLimit, publisher);
-  const playlistFeed = usePlaylistsFeed(playlistLimit, publisher);
+  const songFeed = useSongsFeed(Infinity, publisher);
+  const playlistFeed = usePlaylistsFeed(Infinity, publisher);
   const { playQueue } = useMiniPlayer();
   const { addRecentSong } = useLibrary();
   const playlistPlayer = usePlaylistPlayback();
@@ -110,8 +107,6 @@ const OwnedMusic = ({ publisher }: { publisher: string }) => {
         items={songs}
         emptyText="No published songs were found for your current Qortal name."
         isLoading={songFeed.isLoading}
-        hasMore={songFeed.hasMore && !songFeed.error}
-        onPage={(page) => setSongLimit((limit) => Math.max(limit, page * 20))}
         onPlay={playSong}
         actions={(song) => (
           <OwnerAction kind="songs" identifier={song.identifier} />
@@ -123,10 +118,6 @@ const OwnedMusic = ({ publisher }: { publisher: string }) => {
         items={playlists}
         emptyText="No published playlists were found for your current Qortal name."
         isLoading={playlistFeed.isLoading}
-        hasMore={playlistFeed.hasMore && !playlistFeed.error}
-        onPage={(page) =>
-          setPlaylistLimit((limit) => Math.max(limit, page * 20))
-        }
         loadingId={playlistPlayer.loadingId}
         onPlay={(playlist) => void playlistPlayer.play(playlist)}
         actions={(playlist) => (

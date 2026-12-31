@@ -1,15 +1,21 @@
 import { CatalogMirrorButton } from '../components/mirroring/CatalogMirrorButton';
 import { Alert, Button, Stack, Typography } from '@mui/material';
+import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { MediaSection } from '../components/common/MediaSection';
-import { useArtistFeed } from '../hooks/useArtistFeed';
+import { useSongCatalog } from '../hooks/useCatalog';
 import { useMiniPlayer } from '../hooks/useMiniPlayer';
 import { useLibrary } from '../hooks/useLibrary';
+import { songCatalog } from '../services/catalog';
 import { artistNameKey } from '../utils/creators';
 import { songQueue } from '../utils/songQueue';
 
 const ArtistCatalog = ({ name }: { name: string }) => {
-  const feed = useArtistFeed(name);
+  const { items, isLoading, complete, error } = useSongCatalog();
+  const songs = useMemo(() => {
+    const key = artistNameKey(name);
+    return items.filter((song) => artistNameKey(song.artist) === key);
+  }, [items, name]);
   const { playQueue } = useMiniPlayer();
   const { addRecentSong } = useLibrary();
   return (
@@ -28,27 +34,21 @@ const ArtistCatalog = ({ name }: { name: string }) => {
       <CatalogMirrorButton
         kind="artist"
         name={name}
-        publishers={feed.items.map((song) => song.publisher)}
-        incomplete={feed.hasMore}
+        publishers={songs.map((song) => song.publisher)}
+        incomplete={!complete}
       />
-      {feed.error ? <Alert severity="warning">{feed.error}</Alert> : null}
+      {error ? <Alert severity="warning">{error}</Alert> : null}
       <Typography role="status" variant="body2" color="text.secondary">
-        {feed.isLoading
-          ? 'Checking a small batch of indexed songs…'
-          : feed.hasMore
-            ? `Checked ${feed.scanned} indexed songs. This collection is incomplete; continue to look for more.`
-            : `Index search complete. Checked ${feed.scanned} songs.`}
+        {isLoading
+          ? `Loading the song list… ${songs.length} found so far.`
+          : `${songs.length} found among ${items.length} songs.`}
       </Typography>
       <MediaSection
         title="Artist Songs"
         kind="song"
-        items={feed.items}
-        isLoading={feed.isLoading}
-        emptyText={
-          feed.hasMore
-            ? 'No matching songs in the checked batches yet. Continue searching below.'
-            : 'No indexed songs found with this artist name.'
-        }
+        items={songs}
+        isLoading={isLoading}
+        emptyText="No indexed songs found with this artist name."
         onPlay={(song, visible) => {
           addRecentSong(song);
           playQueue(
@@ -57,20 +57,13 @@ const ArtistCatalog = ({ name }: { name: string }) => {
           );
         }}
       />
-      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        {feed.hasMore ? (
-          <Button
-            variant="contained"
-            disabled={feed.isLoading}
-            onClick={feed.loadMore}
-          >
-            {feed.error ? 'Continue / retry search' : 'Search more songs'}
-          </Button>
-        ) : null}
-        <Button disabled={feed.isLoading} onClick={feed.refresh}>
-          Refresh artist
-        </Button>
-      </Stack>
+      <Button
+        disabled={isLoading}
+        onClick={() => void songCatalog.reload()}
+        sx={{ alignSelf: 'flex-start' }}
+      >
+        Refresh artist
+      </Button>
     </Stack>
   );
 };

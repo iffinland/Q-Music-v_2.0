@@ -16,7 +16,9 @@ Library use the active name.
 ## Browse and open details
 
 Home shows recent music. Browse All and Playlists offer filters, alphabetical
-sorting and numbered pages. Library and My Music use the same card style.
+sorting and numbered pages. The letter buttons use the artist or the song title;
+**0–9** holds names that start with a number and **Other** holds other alphabets,
+such as Cyrillic. The number of matching songs is shown above them. Library and My Music use the same card style.
 Open a card's details to read its full metadata; close or use Back to return to
 your collection. **Published @ Q-Music**, **Published @ Ear-Bump** and
 **Published @ NodeFM** identify the publishing app. Original Ear-Bump and NodeFM
@@ -24,19 +26,20 @@ content remains read-only in Q-Music. A default picture replaces a missing cover
 
 Tap an artist or publisher name on a card, in details or in the mini-player to
 open that collection. Artist credits are names supplied with publications, not
-verified artist accounts. Search more songs finds additional artist matches.
+verified artist accounts.
 
 ## Search and discover
 
 Use the Home search box or **Search** in the menu. Submit your words, then choose
-All, Songs, Playlists, Artists or Publishers. Song/playlist results match available
-indexed details; creator tabs match names. Results say when only part of the
-index has been checked. **Search more music** continues in small batches.
+All, Songs, Playlists, Artists or Publishers. Every search covers all songs and
+playlists known to your node. Capital letters, accents and punctuation do not
+matter and part of a name is enough: `beyonce` finds Beyoncé and `acdc` finds
+AC/DC. Cyrillic names are also found by their Latin spelling. The words `nodefm`,
+`ear-bump` and `q-music` find songs by the app that published them.
 
-**Discover Mix** finds up to 20 recent/older indexed songs. Tap **Find a mix**,
-preview, then **Play mix** or Play on one card. **Find another mix** keeps your
-current playback until you choose to play the new selection. It samples music
-known to your node; it is not an endless radio stream or a full QDN scan.
+**Discover Mix** picks up to 20 songs at random from the same list. Tap **Find a
+mix**, preview, then **Play mix** or Play on one card. **Find another mix** keeps
+your current playback until you choose to play the new selection.
 
 ## Player controls
 
@@ -62,8 +65,8 @@ editing.
 ## Mirror through your own node
 
 Open an artist/publisher collection, then **Mirror publisher** or **Mirror artist
-publishers**. Artist choices include only publishers found so far; finish more
-search batches first if needed. Select up to 20 publishers, acknowledge the
+publishers**. Artist choices include the publishers of the songs in the artist's
+list. Select up to 20 publishers, acknowledge the
 scope and ownership of the selected node, then **Follow on my node**. Hub asks
 for permission; Q-Music reads the saved rule back. Nothing is selected by default.
 
