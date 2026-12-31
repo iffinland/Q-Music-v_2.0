@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.1 — unreleased
+## 2.1.1 — 2026-12-31
 
 - Search covers every song and playlist known to the node. It used to check only
   the newest 50 of each, so most songs were not found.

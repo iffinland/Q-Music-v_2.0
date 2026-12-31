@@ -3,7 +3,8 @@
 Qortal music browsing, playlists and audio playback, built with React, TypeScript
 and Vite.
 
-Public release: **2.0.4**.
+Published on QDN: **2.1.1** (`APP/Q-Music`), see the [changelog](CHANGELOG.md).
+Latest GitHub release: **2.0.4**.
 
 This release brings Classic/Modern appearance choices, consistent music cards,
 creator collections, unified search, repeat/shuffle, Discover Mix, Help and
